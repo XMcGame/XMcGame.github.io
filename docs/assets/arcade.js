@@ -153,13 +153,14 @@
  }
  function openAuth(mode){setMode(mode);if(!auth.open)auth.showModal();}
  function setMode(mode){
+  if(!cfg.registrationReady&&["signup","reset"].includes(mode))mode="signin";
   authMode=mode;const names={signin:"تسجيل الدخول",signup:"حساب جديد",reset:"استعادة كلمة المرور",update:"كلمة مرور جديدة",account:"حسابي"};
   $("auth-title").textContent=names[mode];$("auth-submit").textContent=mode==="reset"?"إرسال رابط الاستعادة":mode==="update"?"حفظ كلمة المرور":names[mode];
   $("auth-tabs").hidden=!db||["update","account"].includes(mode);$("auth-form").hidden=!db||mode==="account";$("logout").hidden=mode!=="account";
   $("email-wrap").hidden=mode==="update";$("email").disabled=mode==="update";$("password-wrap").hidden=mode==="reset";$("password").disabled=mode==="reset";
   $("password").minLength=["signup","update"].includes(mode)?12:0;$("password").autocomplete=["signup","update"].includes(mode)?"new-password":"current-password";$("password").value="";
-  for(const b of $("auth-tabs").querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.auth===mode));
-  say($("auth-message"),!db?"تسجيل الحسابات غير مفعّل بعد. اللعب المجاني لا يتطلب حسابًا.":mode==="account"?user?.email||"أنت مسجّل الدخول.":"");
+  for(const b of $("auth-tabs").querySelectorAll("button")){b.hidden=!cfg.registrationReady&&["signup","reset"].includes(b.dataset.auth);b.setAttribute("aria-pressed",String(b.dataset.auth===mode));}
+  say($("auth-message"),!db?"تسجيل الحسابات غير مفعّل بعد. اللعب المجاني لا يتطلب حسابًا.":mode==="account"?user?.email||"أنت مسجّل الدخول.":!cfg.registrationReady&&mode==="signin"?"التسجيل العام واستعادة كلمة المرور بانتظار تفعيل البريد.":"");
  }
  $("account").addEventListener("click",()=>openAuth(recovering&&user?"update":user?"account":"signin"));
  for(const b of document.querySelectorAll("[data-auth]"))b.addEventListener("click",()=>setMode(b.dataset.auth));
