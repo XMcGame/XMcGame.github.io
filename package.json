@@ -1,0 +1,9 @@
+{
+  "name":"xmcgame-translation-library",
+  "private":true,
+  "version":"1.0.0",
+  "type":"module",
+  "scripts":{"build":"node scripts/vendor.mjs","test":"node --test test/*.test.mjs"},
+  "dependencies":{"@supabase/supabase-js":"2.120.0"},
+  "devDependencies":{"@electric-sql/pglite":"0.6.1","linkedom":"0.18.15"}
+}

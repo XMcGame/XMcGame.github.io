@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="مكتبة XMcGame المستقلة لتعريبات ألعاب الكمبيوتر.">
+<meta name="theme-color" content="#11101a"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="canonical" href="https://xmcgame.github.io/">
+<title>XMcGame | مكتبة التعريبات</title>
+<link rel="icon" href="./assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./assets/main.css">
+<script defer src="./assets/backend.js"></script><script defer src="./assets/supabase.js"></script><script defer src="./assets/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#catalog">انتقل إلى المكتبة</a>
+<header class="shell mast">
+  <a href="#top" class="brand"><img src="./assets/mark.svg" width="42" height="42" alt=""><bdi>XMcGame</bdi></a>
+  <nav aria-label="التنقل"><a href="#catalog">المكتبة</a><a href="#admin" id="admin-link" hidden>لوحة الإدارة</a><button id="account" type="button">دخول / تسجيل</button></nav>
+</header>
+<main id="top" class="shell">
+  <section class="hero" aria-labelledby="intro-title">
+    <div class="hero-copy"><p class="label"><i></i> مشروع تعريب مستقل</p><h1 id="intro-title">ألعابك المفضلة.<br><em>بلغتك.</em></h1><p>اعثر على تعريبات ألعاب الكمبيوتر، وتحقق من إصدار اللعبة المتوافق قبل التنزيل.</p><a class="button accent" href="#catalog">تصفّح المكتبة <span aria-hidden="true">↓</span></a></div>
+    <div class="art" aria-hidden="true"><img src="./assets/catalog.svg" width="600" height="410" alt=""><div dir="ltr"><b>XMCGAME</b><span>ARABIC PATCH LIBRARY</span></div></div>
+  </section>
+  <section id="catalog" aria-labelledby="catalog-title">
+    <div class="section-title"><div><p class="label"><i></i> الإصدارات</p><h2 id="catalog-title">مكتبة التعريبات</h2></div><p id="count" class="quiet" aria-live="polite"></p></div>
+    <div class="filters"><label>بحث <input id="search" type="search" placeholder="ابحث باسم اللعبة أو التعريب" autocomplete="off" maxlength="100"></label><label>المنصة <select id="platform"><option value="">جميع المنصات</option><option value="windows">ويندوز</option><option value="linux">لينكس</option><option value="macos">ماك</option><option value="multi">عدة منصات</option></select></label><label>الترتيب <select id="order"><option value="latest">الأحدث</option><option value="name">اسم اللعبة</option></select></label></div>
+    <p id="catalog-message" class="notice" role="status">جارٍ تحميل المكتبة…</p><div id="results" class="cards"></div>
+    <div id="pager" class="pager" hidden><button id="previous" type="button">السابق</button><span id="page-number"></span><button id="next" type="button">التالي</button></div>
+  </section>
+  <section id="admin" hidden aria-labelledby="admin-title">
+    <div class="section-title"><div><p class="label"><i></i> إدارة المحتوى</p><h2 id="admin-title">لوحة الإدارة</h2></div><button id="new-patch" type="button">إضافة تعريب</button></div>
+    <p id="admin-message" class="quiet" role="status"></p>
+    <div id="admin-rows" class="admin-list"></div>
+    <div id="admin-pager" class="pager" hidden><button id="admin-previous" type="button">السابق</button><span id="admin-page-number"></span><button id="admin-next" type="button">التالي</button></div>
+    <form id="editor" class="panel" hidden>
+      <h3 id="editor-title">إضافة تعريب</h3>
+      <div class="form-grid">
+        <label>اسم اللعبة <input name="game_title" dir="auto" maxlength="140" required></label>
+        <label>عنوان التعريب <input name="title" dir="auto" maxlength="140" required></label>
+        <label>إصدار اللعبة المتوافق مع التعريب <input name="game_version" dir="auto" maxlength="80" required></label>
+        <label>إصدار التعريب <input name="patch_version" dir="auto" maxlength="80" required></label>
+        <label>المنصة <select name="platform" required><option value="windows">ويندوز</option><option value="linux">لينكس</option><option value="macos">ماك</option><option value="multi">عدة منصات</option></select></label>
+        <label>الحجم (اختياري) <input name="download_size" dir="auto" maxlength="50"></label>
+        <label class="wide">رابط التنزيل عبر HTTPS <input name="download_url" type="url" dir="ltr" placeholder="https://" maxlength="1500"></label>
+        <label class="wide">وصف التعريب <textarea name="description" dir="auto" rows="4" maxlength="2500" required></textarea></label>
+        <label class="wide">طريقة التركيب (اختياري) <textarea name="instructions" dir="auto" rows="4" maxlength="4000"></textarea></label>
+        <label class="wide check"><input name="published" type="checkbox"> نشر في المكتبة العامة</label>
+      </div>
+      <div class="actions"><button type="submit" class="accent">حفظ</button><button id="cancel-edit" type="button">إلغاء</button></div>
+      <p id="editor-message" role="status"></p>
+    </form>
+  </section>
+</main>
+<footer class="shell foot"><bdi>XMcGame</bdi><span>مكتبة تعريبات ألعاب الكمبيوتر</span></footer>
+<dialog id="details"><div class="panel"><div class="dialog-head"><h2 id="details-title"></h2><button data-close type="button" aria-label="إغلاق">×</button></div><div id="details-content"></div></div></dialog>
+<dialog id="auth"><div class="panel"><div class="dialog-head"><h2 id="auth-title">الحساب</h2><button data-close type="button" aria-label="إغلاق">×</button></div>
+  <div id="auth-tabs" class="actions"><button data-auth="signin" type="button">دخول</button><button data-auth="signup" type="button">حساب جديد</button><button data-auth="reset" type="button">نسيت كلمة المرور</button></div>
+  <form id="auth-form">
+    <label id="email-wrap">البريد الإلكتروني <input id="email" name="email" type="email" dir="ltr" autocomplete="email" maxlength="254" required></label>
+    <label id="password-wrap">كلمة المرور <input id="password" name="password" type="password" dir="ltr" autocomplete="current-password" maxlength="128" required></label>
+    <button id="auth-submit" type="submit" class="accent">دخول</button>
+  </form>
+  <button id="logout" type="button" hidden>تسجيل الخروج</button><p id="auth-message" role="status"></p>
+</div></dialog>
+</body></html>
