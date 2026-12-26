@@ -139,6 +139,7 @@
  window.addEventListener("message",async event=>{
   const p=played,d=event.data;
   if(!p||event.source!==p.frame.contentWindow||event.origin!=="null"||!d||d.nonce!==p.nonce)return;
+  if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-account"){openAuth(user?"account":"signin");return;}
   if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-auth-request"){
    if(!user||recovering){p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"auth"},"*");openAuth("signin");return;}
    try{const session=await db.auth.getSession();const access=session.data?.session?.access_token;if(!access)throw Error("auth");const res=await fetch(cfg.url+"/functions/v1/jerboa-online",{method:"POST",headers:{authorization:"Bearer "+access,apikey:cfg.publishableKey,"content-type":"application/json"},body:JSON.stringify({action:"session"})});if(!res.ok)throw Error("session");const data=await res.json();if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,token:data.token,me:data.me,cursor:data.cursor,room:data.room},"*");}catch{if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"session"},"*");}return;
