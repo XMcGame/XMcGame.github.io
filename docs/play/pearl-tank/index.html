@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>حوض اللؤلؤ</title>
 <meta name="claude:search" content="لعبة حوض سمك بأسلوب البكسل من استوديو XMcGame، بالعربية والإنجليزية: سمكة مقاتل (فايتر) كبيرة تسبح داخل حوض زجاجي شفاف، والماء بأمواج وشبكة ضوء وانعكاسات. يضغط اللاعب ليطعم السمكة، ويسحب ليقودها عبر حلقات الفقاعات، ويجمع اللؤلؤ ليفتح ألوانًا جديدة. وفي الحوض فلتر شفاف تُفكّ قطعه وتُغسل في ورشة، ونظام تزاوج: تعارف وعش فقاعات وبيض وفقس وصغار ترث ألوان والديها. Pearl Tank by XMcGame: pixel art aquarium game in Arabic and English, betta fish tank, breeding and genetics, filter cleaning, main menu, virtual pet, Three.js WebGL 2.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7626,21 +7628,37 @@ const { applyLang, lang } = $i18n;
 
 // ───────────────────────── التشغيل والإدخال ─────────────────────────
 const KEY = 'pearl-tank-1', el = (id) => document.getElementById(id);
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+const parentOrigin = 'https://xmcgame.github.io';
+const frameNonce = new URLSearchParams(location.hash.slice(1)).get('nonce');
+const embedded = window.parent !== window && /^[a-f0-9-]{36}$/i.test(frameNonce || '');
+let savedFromParent = null;
+const notifyParent = (type, extra = {}) => { if (embedded) parent.postMessage({ type, nonce: frameNonce, ...extra }, parentOrigin); };
+const storageReady = !embedded ? Promise.resolve() : new Promise(resolve => {
+  let timer;
+  const finish = () => { clearTimeout(timer); removeEventListener('message', receive); resolve(); };
+  const receive = (event) => {
+    if (event.source !== parent || event.origin !== parentOrigin || event.data?.type !== 'xmcgame-storage-state' || event.data.nonce !== frameNonce) return;
+    try { const text = event.data.data; if (typeof text === 'string' && text.length <= 180000) savedFromParent = JSON.parse(text); } catch { savedFromParent = null; }
+    finish();
+  };
+  addEventListener('message', receive); timer = setTimeout(finish, 1200); notifyParent('xmcgame-storage-ready');
+});
+const load = () => { if (embedded) return savedFromParent; try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
 
 async function start(splash) {
   const step = async (p) => { splash.progress(p); await new Promise((r) => setTimeout(r, 0)); };
   const cv = el('tank'), wrap = el('game'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  await step(45); const saved = window.claude?.hot?.data?.pearls !== undefined ? window.claude.hot.data : load();
+  await storageReady; await step(45); const saved = load();
   const snd = new Sound(); if (saved && saved.sound === false) snd.on = false; if (saved && [1, 2, 3].includes(saved.vol)) snd.vol = saved.vol; applyLang(saved?.lang); const ui = new UI(), stage = new Stage(cv); await step(62);
-  const game = new Game(stage, ui, snd, saved); window.__game = game;
+  const game = new Game(stage, ui, snd, saved);
   const fit = () => { const w = wrap.clientWidth, h = wrap.clientHeight, d = window.devicePixelRatio || 1; if (!w || !h) return; game.layout(w, h, d); const g = game.g; cv.style.width = g.vw * g.css + 'px'; cv.style.height = g.vh * g.css + 'px'; ui.layout(g); };
   fit(); await step(90); ui.bind(game); stage.pFinal.u.uQ.value = 1;
   let rt = 0; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { const g = game.g, w = wrap.clientWidth, h = wrap.clientHeight; if (Math.abs(g.vw * g.css - w) > g.css * 2 || Math.abs(g.vh * g.css - h) > g.css * 2 || g.scale / g.css !== devicePixelRatio) fit(); }, 160); }).observe(wrap);
 
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(game.state())); } catch { /* التخزين غير متاح */ } game.dirty = false; };
-  const menu = game.mn = new Menu(game, ui, snd, save); applyLang(); ui.relang();
-  window.claude?.hot?.snapshot?.(() => game.state()); setInterval(() => game.dirty && save(), 4000); addEventListener('pagehide', save);
+  const save = () => { try { const state = JSON.stringify(game.state()); if (embedded) notifyParent('xmcgame-save', { data: state }); else localStorage.setItem(KEY, state); } catch { /* التخزين غير متاح */ } game.dirty = false; };
+  if (embedded) addEventListener('message',event => { if (event.source === parent && event.origin === parentOrigin && event.data?.type === 'xmcgame-save-request' && event.data.nonce === frameNonce) save(); });
+  const menu = game.mn = new Menu(game, ui, snd, save); const startPlay=menu.play.bind(menu); menu.play=()=>{startPlay();notifyParent("xmcgame-play-start");}; applyLang(); ui.relang();
+  setInterval(() => game.dirty && save(), 4000); addEventListener('pagehide', save);
 
   // المؤشر: نقرة = طعام أو مداعبة، ضغط مطوّل وسحب = قيادة
   const L = game.lead; let press = null;
@@ -7662,7 +7680,7 @@ async function start(splash) {
   // زر الرجوع في أندرويد: يغلق اللوحة، ثم القائمة، ثم يخرج
   window.xmcBack = () => (splash.over ? menu.back() : true);
   const loop = (ms) => { if (!game.paused) game.frame(ms); requestAnimationFrame(loop); }; await step(98);
-  menu.open(!saved); game.draw(game.t); requestAnimationFrame(loop); await step(100); if (window.XMC || window.XMCAndroid) { snd.start(); snd.logo(); } window.done = 1; await splash.end(); splash.over = true; menu.show(menu.page);
+  menu.open(!saved); game.draw(game.t); requestAnimationFrame(loop); await step(100); if (window.XMC || window.XMCAndroid) { snd.start(); snd.logo(); } window.done = 1; await splash.end(); splash.over = true; menu.show(menu.page); notifyParent("xmcgame-game-ready");
 }
 return { start };
 })();

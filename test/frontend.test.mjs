@@ -5,7 +5,7 @@ import {parseHTML} from "linkedom";
 import {runInNewContext} from "node:vm";
 import {webcrypto} from "node:crypto";
 const read=name=>readFileSync(new URL("../docs/"+name,import.meta.url),"utf8");
-const demo={id:"70c072e6-dd96-41d5-8f32-fc71bcaeb998",kind:"game",slug:"paper-moon",title:"قمر الورق",description:"لعبة أصلية",published:true,requires_ad:false,views:8,plays:2,downloads:0,comments:1};
+const demo={id:"4c817dfc-3813-47dc-baa3-bdea6230f289",kind:"game",slug:"pearl-tank",title:"حوض اللؤلؤ",description:"لعبة أصلية",browser_path:"play/pearl-tank/",published:true,requires_ad:false,views:8,plays:2,downloads:0,comments:1};
 const patch={id:"94afa74a-5282-4c64-8e9e-185b111d768a",kind:"patch",slug:"patch-demo",title:"ترجمة جديدة",game_title:"Example",game_version:"2.0",description:"<b>نص عادي</b>",platform:"windows",published:true,requires_ad:true,views:0,downloads:0,comments:0};
 const wait=()=>new Promise(r=>setTimeout(r,30));
 function start(enable){
@@ -26,24 +26,22 @@ function start(enable){
  runInNewContext(read("assets/arcade.js"),context);
  return {$,document,recording,edges,returnEdge,authCalls,event:t=>new window.Event(t,{bubbles:true}),emit:(event,u)=>session(event,u?{user:u}:null),grant:()=>{role=true;}};
 }
-test("Playable built-in game is available to unsigned visitors, with no invented counts",()=>{
- const {$,document,event}=start(false);
- assert.match($("game-results").textContent,/قمر الورق/);assert.match($("game-results").textContent,/—/);
- assert.equal($("patch-results").children.length,0);
+test("Browser game opens directly in the isolated in-page player",async()=>{
+ const {$,document,event}=start(true);await wait();
+ assert.match($("game-results").textContent,/حوض اللؤلؤ/);
  document.querySelector("#game-results button").click();
- assert.equal($("details").open,true);assert.equal($("comment-form").hidden,true);
- $("entry-actions").querySelector("button").click();
+ assert.equal($("game-stage").hidden,false);assert.equal(Boolean($("details").open),false);
  const frame=$("player").querySelector("iframe");
- assert.match(frame.src,/^https:\/\/xmcgame\.github\.io\/play\/paper-moon\/#nonce=/);
+ assert.match(frame.src,/^https:\/\/xmcgame\.github\.io\/play\/pearl-tank\/#nonce=/);
  assert.equal(frame.getAttribute("sandbox"),"allow-scripts");
+ $("stage-close").click();await wait();assert.equal($("game-stage").hidden,true);
  $("game-search").value="not present";$("game-search").dispatchEvent(event("input"));
  assert.equal($("game-results").children.length,0);
- $("account").click();assert.equal($("auth-form").hidden,true);
 });
 test("Setup-backed menus gate ads, sanitize text, and require member/admin rights",async()=>{
  const {$,document,emit,grant,returnEdge,edges}=start(true);
  await wait();
- assert.match($("patch-results").textContent,/إصدار اللعبة المتوافق مع التعريب: 2.0/);
+ assert.match($("patch-results").textContent,/الإصدار2.0/);
  document.querySelector("#patch-results button").click();
  assert.equal($("comment-login").hidden,false);assert.equal($("comment-form").hidden,true);
  assert.match($("details-content").textContent,/<b>نص عادي<\/b>/);assert.equal($("details-content").querySelector("p b"),null);
