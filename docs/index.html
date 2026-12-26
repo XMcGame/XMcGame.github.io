@@ -4,43 +4,44 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="XMcGame: صالة ألعاب المتصفح ومكتبة تعريبات الكمبيوتر المجانية.">
 <meta name="google-adsense-account" content="ca-pub-1638676615826793">
-<meta name="theme-color" content="#f7e5bd"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src 'self' https://*.supabase.co; connect-src https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#080c13"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; frame-src 'self' https://*.supabase.co; connect-src https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="canonical" href="https://xmcgame.github.io/">
 <title>XMcGame | صالة الألعاب والتعريبات</title>
-<link rel="icon" href="./assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./assets/arcade.css?v=2">
-<script defer src="./assets/backend.js?v=3"></script><script defer src="./assets/supabase.js"></script><script defer src="./assets/arcade.js?v=3"></script>
+<link rel="icon" href="./assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./assets/arcade.css?v=5">
+<script defer src="./assets/backend.js?v=3"></script><script defer src="./assets/supabase.js"></script><script defer src="./assets/arcade.js?v=5"></script>
 </head>
 <body><a class="skip" href="#games">انتقل إلى قسم الألعاب</a>
 <header class="mast"><div class="shell mast-in">
-<a href="#top" class="brand" aria-label="XMcGame الرئيسية"><img src="./assets/mark.svg" width="48" height="48" alt=""><bdi>XMcGame</bdi></a>
-<nav aria-label="التنقل"><a href="#games">الألعاب</a><a href="#patches">التعريبات</a><a href="#admin" id="admin-link" hidden>الإدارة</a><button id="account" type="button">دخول / تسجيل</button></nav>
+<a href="#top" class="brand" aria-label="XMcGame الرئيسية"><img src="./assets/mark.svg" width="48" height="48" alt=""><bdi>XMc<span>Game</span></bdi></a>
+<nav aria-label="التنقل"><a href="#top">الرئيسية</a><a href="#games">الألعاب</a><a href="#patches">التعريبات</a><a href="#admin" id="admin-link" hidden>الإدارة</a><button id="account" type="button">دخول / تسجيل</button></nav>
 </div></header>
 <main id="top" class="shell">
 <section class="hero" aria-labelledby="intro-title">
-  <div class="hero-copy"><span class="stamp">ألعاب من صنعنا • تعريبات عربية</span>
-    <h1 id="intro-title">صالة<br><bdi>XMcGame</bdi></h1>
-    <p>العب مباشرة من متصفحك أو تصفّح تعريبات الكمبيوتر المجانية في مكتبة مستقلة.</p>
-    <div class="actions"><a class="button accent" href="#games">ادخل صالة الألعاب</a><a class="button" href="#patches">تصفّح التعريبات</a></div>
+  <div class="hero-copy"><span class="stamp"><i></i> استوديو ألعاب وتعريب عربي</span>
+    <h1 id="intro-title">مغامرات جديدة.<br><em>بلغتك.</em></h1>
+    <p>اكتشف ألعابًا من تطوير XMcGame وتعريبات عربية لألعابك المفضلة. عالم من التجارب في مكان واحد.</p>
+    <div class="actions"><a class="button accent" href="#games">استكشف الألعاب <span aria-hidden="true">←</span></a><a class="button" href="#patches">تصفح التعريبات</a></div>
   </div>
-  <div class="hero-art"><img src="./assets/marquee.svg" alt="شخصية قمر مبتسمة بحذاء وقفازات أمام شاشة عرض مرسومة بأسلوب الثلاثينيات" width="720" height="490"><span dir="ltr" aria-hidden="true">XMCGAME • PICTURE PALACE</span></div>
+  <div class="hero-art"><img src="./assets/hellraiser-hero.jpg" alt="غلاف Clive Barker’s Hellraiser: Revival" width="960" height="310"><div class="hero-overlay"><span class="chip">أحدث تعريب</span><h2 dir="ltr">Hellraiser: Revival</h2><p>تعريب عربي · الإصدار 1.3.0</p><a href="#patches" class="button">اكتشف التعريب ←</a></div></div>
 </section>
+<div class="section-rule"><span>مكتبة XMcGame</span><span>ألعاب • تعريبات • مجتمع</span></div>
 <section id="games" class="hall games" aria-labelledby="games-title">
-  <div class="section-title"><div><p class="stamp">صالة ١</p><h2 id="games-title">ألعاب داخل الموقع</h2></div><p>العب كضيف. الألعاب التي تتطلب إعلانًا مميّزة على بطاقتها.</p></div>
+  <div class="section-title"><div><p class="stamp">XMcGame Originals</p><h2 id="games-title">الألعاب</h2></div><p>ألعابنا الأصلية، للتحميل أو اللعب عبر المتصفح.</p></div>
   <label class="filter">بحث في الألعاب<input id="game-search" type="search" placeholder="ابحث باسم اللعبة" maxlength="100"></label>
   <div id="game-results" class="cards"></div><p id="game-status" class="notice" role="status" hidden></p>
 </section>
 <section id="patches" class="hall patches" aria-labelledby="patches-title">
-  <div class="section-title"><div><p class="stamp">صالة ٢</p><h2 id="patches-title">التعريبات المجانية</h2></div><p>شاهد إعلانًا قبل بدء التنزيل. يلزم تسجيل الدخول لكتابة تعليق.</p></div>
+  <div class="section-title"><div><p class="stamp">Arabic Localization</p><h2 id="patches-title">التعريبات العربية</h2></div><p>إصدارات عربية مع معلومات التوافق وطريقة التركيب.</p></div>
   <div class="filters"><label>بحث في التعريبات<input id="patch-search" type="search" placeholder="ابحث باسم اللعبة أو التعريب" maxlength="100"></label><label>المنصة<select id="platform"><option value="">جميع المنصات</option><option value="windows">ويندوز</option><option value="linux">لينكس</option><option value="macos">ماك</option><option value="multi">عدة منصات</option></select></label></div>
   <div id="patch-results" class="cards"></div><p id="patch-status" class="notice" role="status"></p>
 </section>
 <section id="admin" class="hall" hidden aria-labelledby="admin-title">
-  <div class="section-title"><div><p class="stamp">لوحة التحكم</p><h2 id="admin-title">إدارة الإصدارات والتعليقات</h2></div><button id="new-entry" type="button" class="accent">إضافة إصدار</button></div>
+  <div class="section-title"><div><p class="stamp">لوحة التحكم</p><h2 id="admin-title">إدارة الألعاب والتعريبات والتعليقات</h2></div><button id="new-entry" type="button" class="accent">إضافة إصدار</button></div>
   <div id="admin-entries" class="rows"></div><p id="admin-status" role="status"></p>
   <form id="editor" class="panel" hidden>
     <h3>بيانات الإصدار</h3><div class="form-grid">
-    <label>القسم <select name="kind"><option value="game">لعبة متصفح</option><option value="patch">تعريب</option></select></label>
+    <label>القسم <select name="kind"><option value="game">لعبة</option><option value="patch">تعريب</option></select></label>
     <label>عنوان الإصدار <input name="title" maxlength="140" required></label>
     <label>اسم اللعبة (للتعريب) <input name="game_title" maxlength="140"></label>
     <label>معرّف الصفحة <input name="slug" dir="ltr" pattern="[a-z0-9][a-z0-9-]{1,78}" maxlength="79" required></label>
@@ -48,15 +49,17 @@
     <label>الإصدار <input name="version" maxlength="80"></label>
     <label>المنصة <select name="platform"><option value="multi">عدة منصات / متصفح</option><option value="windows">ويندوز</option><option value="linux">لينكس</option><option value="macos">ماك</option></select></label>
     <label>مسار الملف داخل مخزن الإصدارات الخاص <input name="object_path" dir="ltr" maxlength="700" placeholder="releases/example.zip"></label>
+    <label class="wide">رابط صورة الغلاف (HTTPS) <input name="cover_url" type="url" dir="ltr" maxlength="1500"></label>
+    <label class="wide">رابط تنزيل الملف (HTTPS) <input name="download_url" type="url" dir="ltr" maxlength="1500"></label>
     <label class="wide">الوصف <textarea name="description" rows="3" maxlength="2500" required></textarea></label>
     <label class="wide">طريقة اللعب أو التركيب <textarea name="instructions" rows="3" maxlength="4000"></textarea></label>
-    <label class="check"><input name="requires_ad" type="checkbox"> يشترط إكمال إعلان (إلزامي للتعريبات)</label>
+    <label class="check"><input name="requires_ad" type="checkbox"> يشترط إكمال إعلان للمحتوى الخاص</label>
     <label class="check"><input name="published" type="checkbox"> منشور للعامة</label>
   </div><div class="actions"><button type="submit" class="accent">حفظ الإصدار</button><button id="cancel-edit" type="button">إلغاء</button></div><p id="editor-status" role="status"></p></form>
   <h3>تعليقات تنتظر المراجعة</h3><div id="moderation" class="rows"></div>
 </section>
 </main>
-<footer class="shell foot"><bdi>XMcGame</bdi><p>العدادات تقريبية بحسب المتصفح، ولا تمثل أشخاصًا موثّقي الهوية. تُحسب مشاهدة واحدة للمتصفح لكل عمل يوميًا. عداد التنزيل يعبّر عن بدء طلب الملف، لا اكتمال حفظه.</p></footer>
+<footer class="shell foot"><bdi>XMcGame</bdi><p>استوديو XMcGame · ألعاب وتعريبات عربية</p><a href="https://github.com/XMcGame" target="_blank" rel="noopener noreferrer">GitHub ↗</a></footer>
 <dialog id="details" aria-labelledby="details-title"><div class="panel">
   <div class="dialog-head"><h2 id="details-title"></h2><button data-close type="button" aria-label="إغلاق">×</button></div>
   <div id="details-content"></div><div id="player"></div><div id="entry-actions" class="actions"></div><p id="entry-status" role="status"></p>
