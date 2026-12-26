@@ -356,8 +356,15 @@
    if(sameDetail(s,e)){form.reset();say($("comments-status"),"استلمنا تعليقك. سيظهر بعد المراجعة.");}
   }catch{if(sameDetail(s,e))say($("comments-status"),"تعذّر إرسال التعليق. تحقّق من النص أو انتظر قليلًا ثم حاول مجددًا.");}finally{b.disabled=false;}
  });
+ window.mountArabic?.(db);
  function setAdmin(yes){
-  admin=yes;$("admin-link").hidden=!yes;
+  admin=yes;
+  if($('account-admin')){
+   if(!$('account-patches')){const a=node('a','إدارة التعريبات','button');a.id='account-patches';a.href='/admin/#patch-admin';$('account-admin').after(a)}
+   $('account-patches').hidden=!yes;
+  }
+  if(adminPage&&yes&&location.hash==='#patch-admin')setTimeout(()=>$('patch-admin')?.scrollIntoView(),0);
+$("admin-link").hidden=!yes;
   for(const id of ["account-admin","stage-admin"])if($(id))$(id).hidden=!yes;
   if(yes&&adminPage&&location.hash==="#jerboa")setTimeout(()=>$("jerboa")?.scrollIntoView?.(),0);
   if(!adminPage)return;

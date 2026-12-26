@@ -1,0 +1,4 @@
+#translations .patch-cover{width:100%;height:auto;aspect-ratio:460/215;object-fit:contain;background:#080c13;display:block}
+.patch-detail{max-width:900px;margin:auto}.patch-detail img{border-radius:16px}.patch-text{white-space:pre-line;line-height:2.2}
+.patch-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid #ffffff25;padding-block:14px}.patch-row a{flex:1;min-width:160px}
+#patch-admin input,#patch-admin textarea{width:100%;min-width:0}#patch-admin{scroll-margin-top:100px}#translations{padding-bottom:48px}#translations .card-body{display:grid;gap:14px;padding:20px}#translations .card-body>*{margin:0;overflow-wrap:anywhere}

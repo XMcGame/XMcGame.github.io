@@ -6,10 +6,10 @@
 <meta name="google-adsense-account" content="ca-pub-1638676615826793">
 <meta name="theme-color" content="#080c13"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https: data:; frame-src 'self' https://*.supabase.co; connect-src https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://xmcgame.github.io/admin/">
+<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="/assets/arabic.css"><link rel="canonical" href="https://xmcgame.github.io/admin/">
 <title>لوحة إدارة XMcGame</title>
 <link rel="icon" href="/assets/studio-mark.png" type="image/png"><link rel="stylesheet" href="/assets/arcade.css?v=18">
-<script defer src="/assets/backend.js?v=7"></script><script defer src="/assets/supabase.js"></script><script defer src="/assets/arcade.js?v=24"></script>
+<script defer src="/assets/backend.js?v=7"></script><script defer src="/assets/supabase.js"></script><script defer src="/assets/arabic.js"></script><script defer src="/assets/arcade.js?v=25"></script>
 </head>
 <body class="admin-page" data-page="admin"><a class="skip" href="/games/">انتقل إلى قسم الألعاب</a>
 <header class="mast"><div class="shell mast-in">
@@ -18,7 +18,12 @@
 </div></header>
 <main id="top" class="shell admin-main"><section id="admin-gate" class="panel admin-gate"><span class="stamp">XMcGame / الإدارة</span><h1>لوحة التحكم</h1><p id="admin-gate-message" role="status">يرجى تسجيل الدخول بحساب المدير.</p><button id="admin-login" class="accent" type="button">تسجيل دخول المدير</button></section><section id="admin" class="hall" hidden aria-labelledby="admin-title">
   <div class="section-title"><div><p class="stamp">لوحة التحكم</p><h2 id="admin-title">إدارة الألعاب والمجتمع</h2></div><button id="new-entry" type="button" class="accent">إضافة إصدار</button></div>
-  <nav class="admin-nav"><a class="accent" href="/admin/jerboa/">لوحة شغب اليرابيع الكاملة ↗</a><a href="#online-admin-players">اللاعبون</a><a href="#online-admin-reports">البلاغات</a><a href="#admin-entries">الألعاب</a><a href="#moderation">التعليقات</a></nav><div id="admin-entries" class="rows"></div><p id="admin-status" role="status"></p>
+  <nav class="admin-nav"><a href="#patch-admin">التعريبات</a><a class="accent" href="/admin/jerboa/">لوحة شغب اليرابيع الكاملة ↗</a><a href="#online-admin-players">اللاعبون</a><a href="#online-admin-reports">البلاغات</a><a href="#admin-entries">الألعاب</a><a href="#moderation">التعليقات</a></nav><div id="admin-entries" class="rows"></div><p id="admin-status" role="status"></p>
+  <section id="patch-admin" class="panel"><div class="section-title"><h3>إدارة التعريبات</h3><button class="patch-new accent" type="button">إضافة تعريب</button></div>
+  <form hidden><div class="form-grid"><label>اسم اللعبة<input name="title" required maxlength="180"></label><label>الإصدار والمنصة<input name="version" required></label>
+  <label>وصف التعريب<textarea name="summary" required></textarea></label><label>طريقة التركيب<textarea name="steps" required rows="5"></textarea></label>
+  <label>صورة الغلاف · حتى 8 م.ب<input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label><label>ملف ZIP · حتى 50 م.ب<input name="archive" type="file" accept=".zip"></label></div>
+  <p>عند التعديل، اترك حقول الرفع فارغة للاحتفاظ بالملفات الحالية.</p><button class="accent">حفظ ونشر</button></form><p role="status"></p><div class="patch-rows"></div></section>
   <form id="editor" class="panel" hidden>
     <h3>بيانات الإصدار</h3><div class="form-grid">
     <label>القسم <select name="kind"><option value="game">لعبة</option></select></label>
