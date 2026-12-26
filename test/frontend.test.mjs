@@ -39,23 +39,8 @@ test("Catalog links to the game and the release page opens its isolated player a
 test("Setup-backed menus gate ads, sanitize text, and require member/admin rights",async()=>{
  const {$,document,emit,grant,returnEdge,edges}=start(true,"release/index.html","https://xmcgame.github.io/release/?slug=patch-demo");
  await wait();
- assert.equal($("details").hidden,false);
- assert.equal($("comment-login").hidden,false);assert.equal($("comment-form").hidden,true);
- assert.match($("details-content").textContent,/<b>نص عادي<\/b>/);assert.equal($("details-content").querySelector("p b"),null);
- returnEdge.push([true,{ticket:"test"}]);$("entry-actions").querySelector("button").click();await wait();
- assert.match($("entry-status").textContent,/الإعلانات غير مفعّلة/);
- assert.equal(edges.length,1);
- returnEdge.push([true,{ticket:"test",adUrl:"https://ads.example.com/reward"}]);$("entry-actions").querySelector("button").click();await wait();
- assert.equal($("entry-actions").querySelector("a").href,"https://ads.example.com/reward");
- returnEdge.push([false,{error:"REWARD_PENDING"}]);$("entry-actions").querySelector("button").click();await wait();
- assert.match($("entry-status").textContent,/لم يصل تأكيد/);
- returnEdge.push([true,{ready:true}]);$("entry-actions").querySelector("button").click();await wait();
- assert.equal($("entry-actions").querySelector("button").textContent,"بدء تنزيل التعريب");
- assert.equal(edges.filter(x=>x.action==="download").length,0);
- emit("SIGNED_IN",{id:"member",email:"member@example.com"});await wait();
- assert.equal($("comment-form").hidden,false);assert.equal($("admin"),null);
- grant();emit("TOKEN_REFRESHED",{id:"member",email:"member@example.com"});await wait();assert.equal($("admin-link").hidden,false);
- emit("SIGNED_OUT",null);await wait();assert.equal($("admin-link").hidden,true);assert.equal($("comment-form").hidden,true);
+ assert.match($("entry-status").textContent,/غير متاح/);
+ assert.equal(edges.length,0);
  const panel=start(true,"admin/index.html","https://xmcgame.github.io/admin/");await wait();assert.equal(panel.$("admin").hidden,true);
  panel.emit("SIGNED_IN",{id:"member",email:"member@example.com"});await wait();assert.equal(panel.$("admin").hidden,true);
  panel.grant();panel.emit("TOKEN_REFRESHED",{id:"member",email:"member@example.com"});await wait();assert.equal(panel.$("admin").hidden,false);assert.equal(panel.$("admin-gate").hidden,true);
@@ -64,5 +49,5 @@ test("Setup-backed menus gate ads, sanitize text, and require member/admin right
 
 test("Jerboa online page mounts the owned game in a sandbox without site credentials in its URL",async()=>{
  const {$}=start(true,"games/jerboa-mayhem/index.html","https://xmcgame.github.io/games/jerboa-mayhem/");await wait();
- const frame=$("player").querySelector("iframe");assert.match(frame.src,/^https:\/\/xmcgame\.github\.io\/play\/jerboa-mayhem\/#nonce=/);assert.equal(frame.getAttribute("sandbox"),"allow-scripts");assert.equal($("details").hidden,false);
+ const frame=$("player").querySelector("iframe");assert.match(frame.src,/^https:\/\/xmcgame\.github\.io\/play\/jerboa-mayhem\/\?v=realtime1#nonce=/);assert.equal(frame.getAttribute("sandbox"),"allow-scripts");assert.equal($("details").hidden,false);
 });

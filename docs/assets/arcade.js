@@ -64,7 +64,7 @@
  }
  function render(){
   if(adminPage||inlineRelease)return;
-  for(const k of ["game","patch"]){
+  for(const k of ["game"]){
    const q=norm($(k+"-search").value), selection=k==="patch"?$("platform").value:"";
    const items=entries.filter(e=>(!releaseSlug||e.slug===releaseSlug)&&e.kind===k&&(!selection||e.platform===selection)&&norm([e.title,e.game_title,e.description].join(" ")).includes(q));
    $(k+"-results").replaceChildren(...items.map(card));
@@ -81,14 +81,14 @@
     const {data,error}=await db.from("xmcgame_entries").select(fields).eq("published",true).order("updated_at",{ascending:false}).order("id").range(i,i+99);
     if(error)throw error;
     if(request!==catalogSeq)return;
-    out.push(...data);if(data.length<100)break;
+    out.push(...data.filter(e=>e.kind==="game"));if(data.length<100)break;
    }
    entries=out;render();
    if(inlineRelease){const e=entries.find(row=>row.slug===releaseSlug);if(!e){detail.hidden=false;say(status,"هذا الإصدار غير متاح.");$("comments-list").replaceChildren();return;}
-    $("games").hidden=e.kind!=="game";$("patches").hidden=e.kind!=="patch";
+    $("games").hidden=e.kind!=="game";
     if(!current||current.id!==e.id){openEntry(e);if(e.kind==="game"&&!e.requires_ad)launchGame(e);}
    }
-  }catch{if(request===catalogSeq){render();if(inlineRelease){detail.hidden=false;say(status,"تعذّر تحميل الإصدار. حاول مرة أخرى لاحقًا.");}else say($("patch-status"),"تعذّر تحميل فهرس التعريبات. حاول مرة أخرى لاحقًا.");}}
+  }catch{if(request===catalogSeq){render();if(inlineRelease){detail.hidden=false;say(status,"تعذّر تحميل الإصدار. حاول مرة أخرى لاحقًا.");}else say($("game-status"),"تعذّر تحميل الألعاب. حاول مرة أخرى لاحقًا.");}}
  }
  async function refreshMetrics(id){
   if(!db)return;
@@ -118,7 +118,7 @@
   const u=new URL(url,location.href),nonce=uuid();
   if(u.origin!==location.origin&&(!db||u.origin!==new URL(cfg.url).origin||!u.pathname.startsWith("/storage/v1/object/sign/xmcgame-releases/")))throw new Error("URL");
   if(u.origin===location.origin&&!u.pathname.startsWith("/play/"))throw new Error("URL");
-  u.hash=new URLSearchParams({nonce}).toString();
+  if(jerboa(e))u.searchParams.set("v","realtime1");u.hash=new URLSearchParams({nonce}).toString();
   const frame=node("iframe");frame.title="العب "+e.title;frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("allowfullscreen","");frame.setAttribute("allow","fullscreen");frame.referrerPolicy="no-referrer";frame.src=u.href;
   $("stage-title").textContent=e.title;say(stageStatus,"جارٍ تشغيل اللعبة…");stage.hidden=false;
   frame.addEventListener("load",()=>{if(played?.frame===frame)say(stageStatus,pearl(e)?"يتم تجهيز الحوض…":"تم فتح اللعبة");});
@@ -133,7 +133,7 @@
  async function closeGame(scroll=true){
   const p=played;if(!p)return;
   if((pearl(p.entry)||jerboa(p.entry))&&p.frame.contentWindow){await new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);resolve();};p.finishSave=done;timer=setTimeout(done,jerboa(p.entry)?1200:350);p.frame.contentWindow.postMessage({type:jerboa(p.entry)?"xmcgame-jerboa-close":"xmcgame-save-request",nonce:p.nonce},"*");});}
-  if(played!==p)return;played=null;$("player").replaceChildren();stage.hidden=true;stage.classList.remove("stage-expanded");if(document.fullscreenElement===stage)document.exitFullscreen?.().catch(()=>{});
+  if(played!==p)return;if(p.liveChannel)db.removeChannel(p.liveChannel);played=null;$("player").replaceChildren();stage.hidden=true;stage.classList.remove("stage-expanded");if(document.fullscreenElement===stage)document.exitFullscreen?.().catch(()=>{});
   if(inlineRelease)$("entry-actions").hidden=false;else if(scroll)$("game-results").scrollIntoView?.({behavior:"smooth",block:"nearest"});
  }
  $("stage-close")?.addEventListener("click",()=>closeGame());
@@ -146,7 +146,7 @@
   if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-account"){openAuth(user?"account":"signin");return;}
   if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-auth-request"){
    if(recovering||!db){p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"auth"},"*");openAuth("signin");return;}
-   try{const session=await db.auth.getSession();const access=session.data?.session?.access_token;if(!access){p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"auth"},"*");openAuth("signin");return;}const res=await fetch(cfg.url+"/functions/v1/jerboa-online",{method:"POST",headers:{authorization:"Bearer "+access,apikey:cfg.publishableKey,"content-type":"application/json"},body:JSON.stringify({action:"session"})});if(!res.ok)throw Error("session");const data=await res.json();if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,token:data.token,me:data.me,cursor:data.cursor,room:data.room},"*");}catch{if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"session"},"*");}return;
+   try{const session=await db.auth.getSession();const access=session.data?.session?.access_token;if(!access){p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"auth"},"*");openAuth("signin");return;}const res=await fetch(cfg.url+"/functions/v1/jerboa-online",{method:"POST",headers:{authorization:"Bearer "+access,apikey:cfg.publishableKey,"content-type":"application/json"},body:JSON.stringify({action:"session"})});if(!res.ok)throw Error("session");const data=await res.json();if(played===p){p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,token:data.token,me:data.me,cursor:data.cursor,room:data.room},"*");if(p.liveChannel)db.removeChannel(p.liveChannel);const uid=session.data.session.user.id;p.liveChannel=db.channel("jerboa-"+p.nonce).on("postgres_changes",{event:"INSERT",schema:"public",table:"xmcgame_live_events",filter:"user_id=eq."+uid},change=>{if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-event",nonce:p.nonce,row:change.new},"*");}).subscribe(state=>{if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-live",nonce:p.nonce,ready:state==="SUBSCRIBED"},"*");});}}catch{if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"session"},"*");}return;
   }
   if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-ready"){say(stageStatus,"جاهز للعب · سجّل الدخول للمباريات");return;}
   if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-closed"){p.finishSave?.();return;}
@@ -367,8 +367,8 @@
   try{
    const [r,c]=await Promise.all([db.from("xmcgame_entries").select(fields).order("updated_at",{ascending:false}).limit(200),db.from("xmcgame_comments").select(commentFields).in("status",["pending","approved"]).order("created_at",{ascending:false}).limit(80)]);
    if(a!==authSeq||!admin)return;if(r.error||c.error)throw r.error||c.error;
-   $("admin-entries").replaceChildren(...r.data.map(e=>{const box=node("div",null,"row");box.append(node("strong",e.title+" · "+(e.published?"منشور":"مسودة")),node("div",null,"actions"));box.lastChild.append(btn("تعديل",()=>edit(e)));if(e.id!==builtIn)box.lastChild.append(btn("حذف",()=>removeEntry(e),"danger"));return box;}));
-   $("moderation").replaceChildren(...c.data.map(c=>{const box=renderComment(c);box.className="row";box.append(btn(c.status==="pending"?"نشر التعليق":"إخفاء التعليق",()=>moderate(c,c.status==="pending"?"approved":"hidden")));
+   $("admin-entries").replaceChildren(...r.data.filter(e=>e.kind==="game").map(e=>{const box=node("div",null,"row");box.append(node("strong",e.title+" · "+(e.published?"منشور":"مسودة")),node("div",null,"actions"));box.lastChild.append(btn("تعديل",()=>edit(e)));if(e.id!==builtIn)box.lastChild.append(btn("حذف",()=>removeEntry(e),"danger"));return box;}));
+   $("moderation").replaceChildren(...c.data.filter(comment=>r.data.some(e=>e.kind==="game"&&e.id===comment.entry_id)).map(c=>{const box=renderComment(c);box.className="row";box.append(btn(c.status==="pending"?"نشر التعليق":"إخفاء التعليق",()=>moderate(c,c.status==="pending"?"approved":"hidden")));
     if(c.status==="pending")box.append(btn("رفض التعليق",()=>moderate(c,"hidden")));return box;}));
    if(!c.data.length)$("moderation").append(node("p","لا توجد تعليقات للمراجعة."));
    say($("admin-status"),"");
