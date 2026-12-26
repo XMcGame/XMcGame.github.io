@@ -8,8 +8,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; frame-src 'self' https://*.supabase.co; connect-src https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="canonical" href="https://xmcgame.github.io/">
 <title>XMcGame | صالة الألعاب والتعريبات</title>
-<link rel="icon" href="./assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./assets/arcade.css?v=5">
-<script defer src="./assets/backend.js?v=3"></script><script defer src="./assets/supabase.js"></script><script defer src="./assets/arcade.js?v=5"></script>
+<link rel="icon" href="./assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./assets/arcade.css?v=6">
+<script defer src="./assets/backend.js?v=3"></script><script defer src="./assets/supabase.js"></script><script defer src="./assets/arcade.js?v=6"></script>
 </head>
 <body><a class="skip" href="#games">انتقل إلى قسم الألعاب</a>
 <header class="mast"><div class="shell mast-in">
@@ -48,14 +48,16 @@
     <label>إصدار اللعبة المتوافق مع التعريب <input name="game_version" maxlength="80"></label>
     <label>الإصدار <input name="version" maxlength="80"></label>
     <label>المنصة <select name="platform"><option value="multi">عدة منصات / متصفح</option><option value="windows">ويندوز</option><option value="linux">لينكس</option><option value="macos">ماك</option></select></label>
-    <label>مسار الملف داخل مخزن الإصدارات الخاص <input name="object_path" dir="ltr" maxlength="700" placeholder="releases/example.zip"></label>
+    <label>مسار اللعبة داخل مخزن الإصدارات الخاص <input name="object_path" dir="ltr" maxlength="700" placeholder="releases/example.zip"></label>
+    <label class="wide">رفع صورة الغلاف (JPG، PNG، WebP) <input name="cover_file" type="file" accept="image/jpeg,image/png,image/webp"></label>
     <label class="wide">رابط صورة الغلاف (HTTPS) <input name="cover_url" type="url" dir="ltr" maxlength="1500"></label>
-    <label class="wide">رابط تنزيل الملف (HTTPS) <input name="download_url" type="url" dir="ltr" maxlength="1500"></label>
+    <label class="wide">رفع ملف اللعبة HTML مستقل أو التعريب ZIP <input name="release_file" type="file" accept=".zip,.html,application/zip,text/html"></label>
+    <label class="wide">رابط تنزيل التعريب (HTTPS) <input name="download_url" type="url" dir="ltr" maxlength="1500"></label>
     <label class="wide">الوصف <textarea name="description" rows="3" maxlength="2500" required></textarea></label>
     <label class="wide">طريقة اللعب أو التركيب <textarea name="instructions" rows="3" maxlength="4000"></textarea></label>
     <label class="check"><input name="requires_ad" type="checkbox"> يشترط إكمال إعلان للمحتوى الخاص</label>
     <label class="check"><input name="published" type="checkbox"> منشور للعامة</label>
-  </div><div class="actions"><button type="submit" class="accent">حفظ الإصدار</button><button id="cancel-edit" type="button">إلغاء</button></div><p id="editor-status" role="status"></p></form>
+  </div><div class="actions"><button type="submit" class="accent">حفظ الإصدار</button><button id="cancel-edit" type="button">إلغاء</button></div><p id="editor-status" role="status"></p><p class="notice">ارفع لعبة HTML مستقلة لتعمل داخل المتصفح، أو ملف تعريب ZIP. يمكنك رفع الغلاف أيضًا. حدد «منشور للعامة» ثم احفظ.</p></form>
   <h3>تعليقات تنتظر المراجعة</h3><div id="moderation" class="rows"></div>
 </section>
 </main>
@@ -75,6 +77,6 @@
     <label id="password-wrap">كلمة المرور <input id="password" name="password" type="password" dir="ltr" autocomplete="current-password" maxlength="128" required></label>
     <button id="auth-submit" type="submit" class="accent">دخول</button>
   </form>
-  <button id="logout" type="button" hidden>تسجيل الخروج</button><p id="auth-message" role="status"></p>
+  <button id="change-password" type="button" hidden>تغيير كلمة المرور</button> <button id="logout" type="button" hidden>تسجيل الخروج</button><p id="auth-message" role="status"></p>
 </div></dialog>
 </body></html>
