@@ -9,7 +9,7 @@ CloudGame.revoke=async()=>{const token=CloudGame.token;Srv.close(false);if(token
 CloudGame.schedule=(delay=0)=>{if(CloudGame.stopped||CloudGame.busy)return;clearTimeout(CloudGame.timer);CloudGame.timer=setTimeout(()=>CloudGame.exchange(),delay);};
 CloudGame.exchange=async()=>{
  if(CloudGame.stopped||CloudGame.busy||!CloudGame.token)return;CloudGame.busy=true;const state=CloudGame.token;
- if(!CloudGame.batch)CloudGame.batch={action:'exchange',token:state,batch:crypto.randomUUID(),after:CloudGame.cursor,messages:CloudGame.queue.splice(0,50)};
+ if(!CloudGame.batch)CloudGame.batch={action:'exchange',token:state,batch:(typeof crypto.randomUUID==="function"?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),(n,i)=>(i===6?(n&15)|64:i===8?(n&63)|128:n).toString(16).padStart(2,"0")).join("").replace(/^(........)(....)(....)(....)(............)$/,"$1-$2-$3-$4-$5")),after:CloudGame.cursor,messages:CloudGame.queue.splice(0,50)};
  try{
   const res=await fetch(CloudGame.endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(CloudGame.batch)});
   if(res.status===403)throw Srv.fail('auth');if(!res.ok)throw Srv.fail('ws');const data=await res.json();if(CloudGame.stopped||state!==CloudGame.token)return;

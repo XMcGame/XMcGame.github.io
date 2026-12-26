@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="العب ألعاب XMcGame الأصلية مجانًا داخل المتصفح.">
 <meta name="google-adsense-account" content="ca-pub-1638676615826793">
 <meta name="theme-color" content="#080c13"><meta name="referrer" content="no-referrer">
@@ -9,8 +9,8 @@
 <link rel="canonical" href="https://xmcgame.github.io/games/">
 <meta property="og:title" content="ألعاب XMcGame"><meta property="og:description" content="العب ألعاب XMcGame الأصلية مجانًا داخل المتصفح."><meta property="og:url" content="https://xmcgame.github.io/games/">
 <title>ألعاب XMcGame | XMcGame</title>
-<link rel="icon" href="/assets/studio-mark.png" type="image/png"><link rel="stylesheet" href="/assets/arcade.css?v=11">
-<script defer src="/assets/backend.js?v=5"></script><script defer src="/assets/supabase.js"></script><script defer src="/assets/arcade.js?v=13"></script>
+<link rel="icon" href="/assets/studio-mark.png" type="image/png"><link rel="stylesheet" href="/assets/arcade.css?v=12">
+<script defer src="/assets/backend.js?v=6"></script><script defer src="/assets/supabase.js"></script><script defer src="/assets/arcade.js?v=14"></script>
 </head>
 <body class="category-page game-page" data-release-slug=""><a class="skip" href="#games">انتقل إلى قسم الألعاب</a>
 <header class="mast"><div class="shell mast-in">
@@ -48,9 +48,9 @@
 <dialog id="auth"><div class="panel"><div class="dialog-head"><h2 id="auth-title">الحساب</h2><button data-close type="button" aria-label="إغلاق">×</button></div>
   <div id="auth-tabs" class="actions"><button data-auth="signin" type="button">دخول</button><button data-auth="signup" type="button">حساب جديد</button><button data-auth="reset" type="button">نسيت كلمة المرور</button></div>
   <form id="auth-form">
-    <label id="email-wrap"><span id="identity-label">اسم المستخدم أو البريد الإلكتروني</span> <input id="email" name="email" type="text" dir="ltr" autocomplete="username" maxlength="254" required></label>
-    <label id="recovery-wrap" hidden>رمز الاستعادة <input id="recovery-code" type="text" dir="ltr" autocomplete="off" maxlength="48" disabled></label>
-    <label id="password-wrap"><span id="password-label">كلمة المرور</span> <input id="password" name="password" type="password" dir="ltr" autocomplete="current-password" maxlength="128" required></label>
+    <label id="email-wrap"><span id="identity-label">اسم المستخدم أو البريد الإلكتروني</span> <input id="email" name="email" type="text" dir="ltr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="254" required></label>
+    <label id="recovery-wrap" hidden>رمز الاستعادة <input id="recovery-code" type="text" dir="ltr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="48" disabled></label>
+    <label id="password-wrap"><span id="password-label">كلمة المرور</span> <span class="password-field"><input id="password" name="password" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" required><button id="toggle-password" type="button" aria-label="إظهار أو إخفاء كلمة المرور" aria-pressed="false">إظهار</button></span></label>
     <button id="auth-submit" type="submit" class="accent">دخول</button>
   </form>
   <button id="change-password" type="button" hidden>تغيير كلمة المرور</button> <button id="logout" type="button" hidden>تسجيل الخروج</button><p id="auth-message" role="status"></p><div id="recovery-result" class="recovery-result" hidden><p>احتفظ برمز الاستعادة في مكان آمن. تحتاجه إذا نسيت كلمة المرور، ويظهر مرة واحدة فقط.</p><input id="recovery-value" dir="ltr" readonly aria-label="رمز الاستعادة"><button id="copy-recovery" type="button">نسخ الرمز</button></div>

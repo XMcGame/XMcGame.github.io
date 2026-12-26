@@ -2,7 +2,7 @@
 (() => {
  const $=id=>document.getElementById(id), cfg=window.XMCGAME_CONFIG||{};
  const db=/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(cfg.url||"")&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(cfg.publishableKey||"")&&window.supabase?.createClient
-  ?window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{flowType:"implicit",detectSessionInUrl:true,storageKey:"xmcgame-auth"}}):null;
+  ?window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{flowType:"implicit",detectSessionInUrl:true,storageKey:"xmcgame-auth",persistSession:true,autoRefreshToken:true,...(window.XMCGAME_AUTH_STORAGE?{storage:window.XMCGAME_AUTH_STORAGE}:{})}}):null;
  const website=location.origin+"/";
  const builtIn="70c072e6-dd96-41d5-8f32-fc71bcaeb998", status=$("entry-status"), auth=$("auth"), detail=$("details"), editor=$("editor"), stage=$("game-stage"), stageStatus=$("stage-status");
  
@@ -11,7 +11,7 @@
  const commentFields="id,entry_id,nickname,body,status,created_at";
  let current=null, entries=[], user=null, admin=false, editId=null, authMode="signin", seq=0, authSeq=0, catalogSeq=0, browser, played=null;
  let recovering=new URLSearchParams(location.hash.slice(1)).get("type")==="recovery";
- const uuid=()=>crypto.randomUUID();
+ const uuid=()=>{if(typeof crypto.randomUUID==="function")return crypto.randomUUID();const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;const h=Array.from(a,n=>n.toString(16).padStart(2,"0")).join("");return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;};
  try{browser=localStorage.getItem("xmcgame-visitor");if(!/^[a-f0-9-]{36}$/i.test(browser||"")){browser=uuid();localStorage.setItem("xmcgame-visitor",browser);}}catch{browser=uuid();}
  const say=(el,s)=>{el.textContent=s;el.hidden=!s;};
  const node=(tag,s,cl)=>{const el=document.createElement(tag);if(s!==undefined&&s!==null)el.textContent=s;if(cl)el.className=cl;return el;};
@@ -27,7 +27,11 @@
  const releaseSlug=document.body.dataset.releaseSlug||new URLSearchParams(location.search).get("slug")||"";
  const inlineRelease=Boolean(detail&&detail.tagName!=="DIALOG"&&releaseSlug);
  document.body.classList.toggle("entry-page",inlineRelease);
- const detailOpen=()=>Boolean(detail&&(inlineRelease?!detail.hidden:detail.open));
+ const dialogOpen=d=>Boolean(d&&(d.open||d.hasAttribute("open")));
+ const showDialog=d=>{if(dialogOpen(d))return;if(typeof d.showModal==="function"){try{d.showModal();return;}catch{}}d.setAttribute("open","");d.classList.add("fallback-dialog");};
+ const closeDialog=d=>{if(!d)return;if(typeof d.close==="function"&&!d.classList.contains("fallback-dialog")){d.close();return;}d.removeAttribute("open");d.classList.remove("fallback-dialog");d.dispatchEvent(new Event("close"));};
+ const detailOpen=()=>Boolean(detail&&(inlineRelease?!detail.hidden:dialogOpen(detail)));
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(dialogOpen(auth)&&auth.classList.contains("fallback-dialog"))closeDialog(auth);else if(detail?.classList.contains("fallback-dialog"))closeDialog(detail);}});
  const releaseLink=e=>e.slug==="jerboa-mayhem"?"/games/jerboa-mayhem/":e.slug==="pearl-tank"?"/games/pearl-tank/":e.slug==="hellraiser-revival-ar"?"/translations/hellraiser-revival-ar/":"/release/?slug="+encodeURIComponent(e.slug);
  async function fetchRelease(url){if(!user||!approvedFile(url))throw Error("LOGIN");const {data,error}=await db.storage.from(bucket).download(url.slice(storageBase.length));if(error||!data)throw Error("DOWNLOAD");return data;}
  const sameDetail=(s,e)=>s===seq&&current?.id===e.id&&detailOpen();
@@ -100,7 +104,7 @@
   try{const {error}=await db.rpc("xmcgame_observe",{p_entry:e.id,p_browser:browser,p_kind:kind});if(!error)refreshMetrics(e.id);}catch{}
  }
  for(const id of ["game-search","patch-search","platform"])$(id)?.addEventListener(id==="platform"?"change":"input",render);
- for(const b of document.querySelectorAll("[data-close]"))b.addEventListener("click",()=>b.closest("dialog").close());
+ for(const b of document.querySelectorAll("[data-close]"))b.addEventListener("click",()=>closeDialog(b.closest("dialog")));
  detail?.addEventListener("close",()=>{++seq;current=null;});
  async function edge(action,params={}){
   if(!db)throw new Error("BACKEND");
@@ -119,7 +123,7 @@
   $("stage-title").textContent=e.title;say(stageStatus,"جارٍ تشغيل اللعبة…");stage.hidden=false;
   frame.addEventListener("load",()=>{if(played?.frame===frame)say(stageStatus,pearl(e)?"يتم تجهيز الحوض…":"تم فتح اللعبة");});
   $("player").replaceChildren(frame);played={frame,nonce,entry:e,ticket,recorded:false,finishSave:null};
-  if(!inlineRelease&&detailOpen())detail.close();if(inlineRelease)$("entry-actions").hidden=true;else stage.scrollIntoView?.({behavior:"smooth",block:"start"});
+  if(!inlineRelease&&detailOpen())closeDialog(detail);if(inlineRelease)$("entry-actions").hidden=true;else stage.scrollIntoView?.({behavior:"smooth",block:"start"});
  }
  function play(e,url,ticket){if(played)return closeGame(false).then(()=>mountGame(e,url,ticket));mountGame(e,url,ticket);}
  function launchGame(e){
@@ -134,15 +138,15 @@
  }
  $("stage-close")?.addEventListener("click",()=>closeGame());
  $("stage-fullscreen")?.addEventListener("click",async()=>{
-  try{if(document.fullscreenElement===stage)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else stage.classList.toggle("stage-expanded");}catch{stage.classList.toggle("stage-expanded");}
+  try{if(stage.classList.contains("stage-expanded")){stage.classList.remove("stage-expanded");return;}if(document.fullscreenElement===stage)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else if(stage.webkitRequestFullscreen)stage.webkitRequestFullscreen();else stage.classList.toggle("stage-expanded");}catch{stage.classList.toggle("stage-expanded");}
  });
  window.addEventListener("message",async event=>{
   const p=played,d=event.data;
   if(!p||event.source!==p.frame.contentWindow||event.origin!=="null"||!d||d.nonce!==p.nonce)return;
   if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-account"){openAuth(user?"account":"signin");return;}
   if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-auth-request"){
-   if(!user||recovering){p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"auth"},"*");openAuth("signin");return;}
-   try{const session=await db.auth.getSession();const access=session.data?.session?.access_token;if(!access)throw Error("auth");const res=await fetch(cfg.url+"/functions/v1/jerboa-online",{method:"POST",headers:{authorization:"Bearer "+access,apikey:cfg.publishableKey,"content-type":"application/json"},body:JSON.stringify({action:"session"})});if(!res.ok)throw Error("session");const data=await res.json();if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,token:data.token,me:data.me,cursor:data.cursor,room:data.room},"*");}catch{if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"session"},"*");}return;
+   if(recovering||!db){p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"auth"},"*");openAuth("signin");return;}
+   try{const session=await db.auth.getSession();const access=session.data?.session?.access_token;if(!access){p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"auth"},"*");openAuth("signin");return;}const res=await fetch(cfg.url+"/functions/v1/jerboa-online",{method:"POST",headers:{authorization:"Bearer "+access,apikey:cfg.publishableKey,"content-type":"application/json"},body:JSON.stringify({action:"session"})});if(!res.ok)throw Error("session");const data=await res.json();if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,token:data.token,me:data.me,cursor:data.cursor,room:data.room},"*");}catch{if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"session"},"*");}return;
   }
   if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-ready"){say(stageStatus,"جاهز للعب · سجّل الدخول للمباريات");return;}
   if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-closed"){p.finishSave?.();return;}
@@ -219,7 +223,7 @@
    }
    if(done!==m.size)throw Error("size");
    const zip=new Blob(data,{type:"application/zip"});
-   const url=URL.createObjectURL(zip),a=node("a");a.href=url;a.download=m.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   const url=URL.createObjectURL(zip),a=node("a");a.href=url;a.download=m.filename;a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
    observe(e,"download");if(visible())say(feedback,"تم التحقق من الملف وإرساله إلى تنزيلات المتصفح.");
   }catch{if(visible())say(feedback,"تعذّر تنزيل جميع أجزاء الملف. تحقّق من اتصالك بالإنترنت وحاول مجددًا.");}
   finally{button.disabled=false;}
@@ -230,11 +234,11 @@
    say(feedback,"جارٍ تجهيز الملف…");
    const blob=await fetchRelease(e.download_url);const signature=new Uint8Array(await blob.slice(0,4).arrayBuffer());if(signature[0]!==80||signature[1]!==75)throw Error("ZIP");const url=URL.createObjectURL(blob),a=node("a");a.href=url;
    const filename=new URL(e.download_url).pathname.split("/").pop();a.download=decodeURIComponent(filename)||"XMcGame.zip";
-   a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);observe(e,"download");if(visible())say(feedback,"تم إرسال الملف إلى تنزيلات المتصفح.");
+   a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);observe(e,"download");if(visible())say(feedback,"تم إرسال الملف إلى تنزيلات المتصفح.");
   }catch{if(visible())say(feedback,"تعذّر بدء التنزيل. حاول مجددًا.");}
   finally{button.disabled=false;}
  }
- function downloadRelease(e,button,feedback=status){if(!user||recovering){say(feedback,"سجّل الدخول لتحميل التعريب.");openAuth("signin");return;}return isManifest(e.download_url)?downloadManifest(e,button,feedback):downloadFile(e,button,feedback);}
+ async function downloadRelease(e,button,feedback=status){if(!user&&!recovering&&db){try{const {data}=await db.auth.getSession();if(data?.session)await sessionChanged(data.session);}catch{}}if(!user||recovering){say(feedback,"سجّل الدخول لتحميل التعريب.");openAuth("signin");return;}return isManifest(e.download_url)?downloadManifest(e,button,feedback):downloadFile(e,button,feedback);}
  function openEntry(e){
   ++seq;current={...e};say(status,"");
   const s=seq;const title=e.kind==="patch"&&e.game_title?e.game_title:e.title;
@@ -250,15 +254,16 @@
   }
   if(pearl(e)||jerboa(e))actions.append(btn("▶  العب الآن",()=>launchGame(e),"accent"));
   else if(e.kind==="game"||!e.download_url)actions.append(btn(e.kind==="game"?(e.requires_ad?"شاهد إعلانًا ثم العب":"ابدأ اللعب"):"شاهد إعلانًا للتنزيل",()=>enter(e),"accent"));
-  if(inlineRelease)detail.hidden=false;else if(!detail.open)detail.showModal();
+  if(inlineRelease)detail.hidden=false;else showDialog(detail);
   loadComments();
   setTimeout(()=>{if(sameDetail(s,e)&&!document.hidden)observe(e,"view");},1000);
  }
  const memberEmail=name=>name+"@members.xmcgame.github.io";
  const usernamePattern=/^[a-z0-9][a-z0-9_]{2,23}$/;
- const identityEmail=value=>value.includes("@")?value:memberEmail(value.toLowerCase());
+ const normalizeIdentity=value=>String(value||"").normalize("NFKC").replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,"").trim().toLowerCase();
+ const identityEmail=value=>{const n=normalizeIdentity(value);return n.includes("@")?n:memberEmail(n);};
  const displayAccount=()=>user?.email?.endsWith("@members.xmcgame.github.io")?user.email.split("@")[0]:user?.email||"أنت مسجّل الدخول.";
- function openAuth(mode){setMode(mode);if(!auth.open)auth.showModal();}
+ function openAuth(mode){setMode(mode);showDialog(auth);}
  function setMode(mode){
   if((adminPage||!cfg.registrationReady)&&["signup","reset"].includes(mode))mode="signin";
   authMode=mode;const names={signin:"تسجيل الدخول",signup:"حساب جديد",reset:"استعادة كلمة المرور",update:"كلمة مرور جديدة",change:"تغيير كلمة المرور",account:"حسابي"};
@@ -270,18 +275,19 @@
   $("email").maxLength=member?24:254;$("email").value="";
   $("recovery-wrap").hidden=mode!=="reset";$("recovery-code").disabled=mode!=="reset";$("recovery-code").required=mode==="reset";$("recovery-code").value="";
   $("password-wrap").hidden=false;$("password").disabled=false;$("password-label").textContent=mode==="signin"?"كلمة المرور":"كلمة المرور الجديدة";
-  $("password").minLength=mode==="signin"?0:12;$("password").autocomplete=mode==="signin"?"current-password":"new-password";$("password").value="";
+  $("password").minLength=mode==="signin"?0:12;$("password").autocomplete=mode==="signin"?"current-password":"new-password";$("password").value="";$("password").type="password";$("toggle-password").textContent="إظهار";
   $("recovery-result").hidden=true;$("recovery-value").value="";
   for(const b of $("auth-tabs").querySelectorAll("button")){b.hidden=(adminPage||!cfg.registrationReady)&&["signup","reset"].includes(b.dataset.auth);b.setAttribute("aria-pressed",String(b.dataset.auth===mode));}
   say($("auth-message"),!db?"تسجيل الحسابات غير متاح حاليًا.":mode==="account"?displayAccount():mode==="signup"?"اختر اسمًا بالإنجليزية من 3 إلى 24 حرفًا أو رقمًا، ويمكنك استخدام الشرطة السفلية. لا يلزم بريد إلكتروني.":mode==="reset"?"أدخل اسم المستخدم ورمز الاستعادة المحفوظ عند التسجيل. لحساب البريد الإداري، اطلب رابط تعيين كلمة مرور جديدًا.":"");
  }
  function showRecovery(code){$("recovery-result").hidden=false;$("recovery-value").value=code;}
+ $("toggle-password").addEventListener("click",()=>{const field=$("password"),visible=field.type!=="password";field.type=visible?"password":"text";$("toggle-password").textContent=visible?"إظهار":"إخفاء";$("toggle-password").setAttribute("aria-pressed",String(!visible));});
  $("copy-recovery").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("recovery-value").value);$("copy-recovery").textContent="تم النسخ";}catch{$("recovery-value").select();say($("auth-message"),"انسخ رمز الاستعادة المحدد يدويًا.");}});
  $("admin-login")?.addEventListener("click",()=>openAuth("signin"));
  $("account").addEventListener("click",()=>openAuth(recovering&&user?"update":user?"account":"signin"));
  for(const b of document.querySelectorAll("[data-auth]"))b.addEventListener("click",()=>setMode(b.dataset.auth));
  $("change-password").addEventListener("click",()=>setMode("change"));
- $("logout").addEventListener("click",async()=>{try{const {error}=await db.auth.signOut();if(error)throw error;auth.close();}catch{say($("auth-message"),"تعذّر تسجيل الخروج.");}});
+ $("logout").addEventListener("click",async()=>{try{const {error}=await db.auth.signOut();if(error)throw error;closeDialog(auth);}catch{say($("auth-message"),"تعذّر تسجيل الخروج.");}});
  async function memberRequest(action,username,password,recoveryCode){
   if(!usernamePattern.test(username))throw Error("USERNAME");
   const response=await fetch(cfg.url+"/functions/v1/member-auth",{method:"POST",headers:{"content-type":"application/json",apikey:cfg.publishableKey},body:JSON.stringify({action,username,password,recoveryCode})});
@@ -289,18 +295,18 @@
  }
  $("auth-form").addEventListener("submit",async e=>{
   e.preventDefault();const b=$("auth-submit"),mode=authMode;if(!db||b.disabled)return;
-  b.disabled=true;const identity=$("email").value.trim(),password=$("password").value;
+  b.disabled=true;const identity=normalizeIdentity($("email").value),password=$("password").value;
   try{
    if(mode==="signup"||mode==="reset"){
     const username=identity.toLowerCase();const result=await memberRequest(mode==="signup"?"register":"recover",username,password,$("recovery-code").value.trim().toLowerCase());
     const login=await db.auth.signInWithPassword({email:memberEmail(username),password});if(login.error){showRecovery(result.recoveryCode);say($("auth-message"),"تم حفظ الحساب. احتفظ برمز الاستعادة ثم سجّل الدخول باسم المستخدم وكلمة المرور.");return;}
-    setMode("account");say($("auth-message"),mode==="signup"?"تم إنشاء حسابك وتسجيل الدخول بنجاح.":"تم تغيير كلمة المرور وتسجيل الدخول بنجاح.");showRecovery(result.recoveryCode);return;
+    if(login.data?.session)await sessionChanged("SIGNED_IN",login.data.session);setMode("account");say($("auth-message"),mode==="signup"?"تم إنشاء حسابك وتسجيل الدخول بنجاح.":"تم تغيير كلمة المرور وتسجيل الدخول بنجاح.");showRecovery(result.recoveryCode);return;
    }
    let r;
    if((mode==="update"&&recovering&&user)||(mode==="change"&&user))r=await db.auth.updateUser({password});
    else if(mode==="signin"){if(identity.toLowerCase()==="xmcgame"){const session=await memberRequest("owner_login","xmcgame",password);r=await db.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});}else r=await db.auth.signInWithPassword({email:identityEmail(identity),password});}
    if(r?.error)throw r.error;
-   if(mode==="signin")auth.close();
+   if(mode==="signin"){if(r?.data?.session)await sessionChanged("SIGNED_IN",r.data.session);closeDialog(auth);}
    else if(mode==="change"){setMode("account");say($("auth-message"),"تم تحديث كلمة المرور.");}
    else if(mode==="update"){recovering=false;await db.auth.signOut();setMode("signin");say($("auth-message"),"تم حفظ كلمة المرور. سجّل الدخول من جديد.");}
   }catch(err){const messages={USERNAME:"اختر اسم مستخدم صحيحًا من 3 إلى 24 حرفًا.",USERNAME_TAKEN:"اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.",REGISTER_FAILED:"تعذّر إنشاء الحساب. جرّب اسمًا مختلفًا.",RATE_LIMIT:"تم تجاوز حد المحاولات. حاول مرة أخرى لاحقًا.",RECOVERY:"اسم المستخدم أو رمز الاستعادة غير صحيح.",FIELDS:"تحقّق من اسم المستخدم وكلمة المرور التي يجب ألا تقل عن 12 حرفًا.",INVALID_LOGIN:"اسم المستخدم أو كلمة المرور غير صحيح.",invalid_credentials:"اسم المستخدم أو كلمة المرور غير صحيح.",email_not_confirmed:"البريد الإلكتروني غير مؤكد."};say($("auth-message"),messages[err.code||err.message]||(mode==="signin"?"تعذّر تسجيل الدخول. تحقّق من اسم المستخدم أو البريد وكلمة المرور.":"تعذّر إكمال الطلب. حاول مرة أخرى لاحقًا."));}
@@ -445,7 +451,8 @@
   }catch(err){for(const file of uploaded)await db.storage.from(file.bucket).remove([file.path]).catch(()=>{});say($("editor-status"),err.message==="ZIP_SIZE"?"اختر ملف ZIP حجمه أقل من 512 م.ب.":err.message==="DOWNLOAD_ORIGIN"?"استخدم رابطًا من مخزن الموقع أو ارفع الملف مباشرة.":err.message==="GAME_SIZE"?"اختر صفحة لعبة HTML مستقلة بحجم 32 م.ب أو أقل.":err.message==="IMAGE_SIZE"?"اختر صورة JPG أو PNG أو WebP بحجم 8 م.ب أو أقل.":"تعذّر الحفظ أو الرفع. تحقق من الاتصال والبيانات وحاول مجددًا.");}
   finally{b.disabled=false;}
  });
- if(db)db.auth.onAuthStateChange((event,session)=>setTimeout(()=>sessionChanged(event,session),0));
+ if(db){db.auth.onAuthStateChange((event,session)=>setTimeout(()=>sessionChanged(event,session),0));}
+ if(window.visualViewport){const resize=()=>document.documentElement.style.setProperty("--visible-height",Math.round(window.visualViewport.height)+"px");window.visualViewport.addEventListener("resize",resize);resize();}
  if(!adminPage&&location.hash==="#admin")location.replace("/admin/");
  render();catalog();
 })();
