@@ -3,3 +3,5 @@ Allow: /
 Disallow: /owner/
 Disallow: /admin/
 Sitemap: https://xmcgame.github.io/sitemap.xml
+
+Sitemap: https://ojgrzuidmhuznepstomi.supabase.co/functions/v1/public-catalog/sitemap.xml
