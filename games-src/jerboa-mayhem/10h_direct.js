@@ -181,17 +181,38 @@ return cleanText;})();
         (m.type==='offer')!==(Number(m.from)<Number(this.id))) return;
     negotiate(m.from,{type:m.type,sdp:m.sdp});
   };
+  let pairing = false;
+  const quick = NetS.quick;
+  function startPair() {
+    const lobby = NetS.L;
+    if (!pairing || !lobby?.quick || lobby.st !== 'lobby' || NetS.role !== 'host' ||
+        lobby.seats.length !== 2 || !lobby.seats.every(seat=>seat.rdy && seat.kind!=='bot')) return;
+    pairing = false;
+    NetS.start().catch(error=>NetS.note(NetS.err(error)));
+  }
+  NetS.quick = async function() {
+    pairing = true;
+    try {
+      await quick.call(this);
+      if (this.role !== 'host') pairing = false;
+      startPair();
+    } catch (error) {
+      pairing = false;
+      throw error;
+    }
+  };
   const onRoom=NetS.on_room, reset=NetS.reset, go=NetS.on_go, close=Srv.close;
   NetS.on_room=function(m) {
     if (room!==m.L.code) clear();
     room=m.L.code;
     onRoom.call(this,m);
+    if (typeof App!=='undefined' && App.screen==='room') startPair();
     for (const id of peers.keys()) if (!this.peer(id)) drop(id);
     for (const seat of this.L.seats) {
       if (seat.kind!=='bot' && Number(seat.id)>Number(this.id) && !peers.has(seat.id)) negotiate(seat.id);
     }
   };
-  NetS.reset=function(){clear();reset.call(this);};
+  NetS.reset=function(){pairing=false;clear();reset.call(this);};
   Srv.close=function(...args){clear();return close.apply(this,args);};
   NetS.on_go=function(m){match=String(m.b);go.call(this,m);};
   NetS.on_departure = function(m) {
