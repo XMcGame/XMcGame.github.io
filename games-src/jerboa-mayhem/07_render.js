@@ -33,7 +33,7 @@ class Renderer {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' }); this.gl.autoClear = false; this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; this.gl.sortObjects = true;
     this.cam = new THREE.OrthographicCamera(0, 1, 0, 1, -10, 10); this.scene = new THREE.Scene(); this.view = { x: W / 2, y: 700, z: 1 }; this.shocks = []; this.lightsDyn = []; this.t = 0; this.flash = 0;
     this.sky(); this.water(); this.particles(); this.fire(); this.grassInit(); this.lights(); this.post();
-    this.mobile=navigator.maxTouchPoints>0;this.dyn=this.mobile?.8:1;const lowQ = Settings.quality === 'low'||this.mobile, hiD = (devicePixelRatio || 1) >= 1.5; this.pass = new ActorPass(this.gl, lowQ ? { ms: 0 } : hiD || Settings.quality === 'mid' ? { ms: 4 } : { ms: 0, ss: 2 }); this.stage = new Stage(this.pass, 1); const ag = quadGeo(0, 0, 1, 1); ag.attributes.uv.array.set([0, 1, 1, 1, 1, 0, 0, 0]); this.actorMesh = new THREE.Mesh(ag, this.pass.comp); this.actorMesh.renderOrder = 7; this.fxInit(); this.actorMesh.frustumCulled = false; this.scene.add(this.actorMesh);
+    this.mobile=navigator.maxTouchPoints>0;this.dyn=this.mobile ? (navigator.hardwareConcurrency<=4 ? .65 : .8) : 1;const lowQ = Settings.quality === 'low'||this.mobile, hiD = (devicePixelRatio || 1) >= 1.5; this.pass = new ActorPass(this.gl, lowQ ? { ms: 0 } : hiD || Settings.quality === 'mid' ? { ms: 4 } : { ms: 0, ss: 2 }); this.stage = new Stage(this.pass, 1); const ag = quadGeo(0, 0, 1, 1); ag.attributes.uv.array.set([0, 1, 1, 1, 1, 0, 0, 0]); this.actorMesh = new THREE.Mesh(ag, this.pass.comp); this.actorMesh.renderOrder = 7; this.fxInit(); this.actorMesh.frustumCulled = false; this.scene.add(this.actorMesh);
     this.resize(); addEventListener('resize', () => this.resize());
   }
   add(mesh, order) { mesh.renderOrder = order; mesh.frustumCulled = false; this.scene.add(mesh); return mesh; }
@@ -143,10 +143,10 @@ class Renderer {
   }
   // [العارض، المشهد، الكاميرا] لكل ما يُرسم في المعركة
   jobs() { const tx = canvasTex(mkCanvas(2, 2)), nt = Settings.quality === 'low' ? null : canvasTex(mkCanvas(2, 2)); return [[this.gl, this.pass.warm([fgMat(tx, nt), bgMat(tx, tx, nt), farMat(tx)], [this.mBright, this.mBlur, this.mRay, this.mFin]), this.pass.cam], [this.gl, this.scene, this.cam], [this.gl, this.lScene, this.cam]]; }
-  quality() { const P = this.pass, lo = Settings.quality !== 'high', hiD = (devicePixelRatio || 1) >= 1.5; this.dyn = this.mobile?.8:1; P.setSS(lo || hiD || this.mobile ? 1 : 2); this.resize(); }
+  quality() { const P = this.pass, lo = Settings.quality !== 'high', hiD = (devicePixelRatio || 1) >= 1.5; this.dyn = this.mobile ? (navigator.hardwareConcurrency<=4 ? .65 : .8) : 1; P.setSS(lo || hiD || this.mobile ? 1 : 2); this.resize(); }
   resize() {
     if (Settings.quality === 'low') this.pass.setSS(1);
-    const w = innerWidth, h = innerHeight, q = (Settings.quality === 'low' ? 1 : Math.min(devicePixelRatio || 1, this.mobile ? 1.25 : Settings.quality === 'mid' ? 1.5 : 2)) * (this.dyn || 1), d = this.dpr = Math.min(q, 2560 / w); this.w = w; this.h = h; const pw = Math.max(2, Math.round(w * d)), ph = Math.max(2, Math.round(h * d)); this.gl.setPixelRatio(1); this.gl.setSize(pw, ph, false); this.pw = pw; this.ph = ph;
+    const w = innerWidth, h = innerHeight, q = (Settings.quality === 'low' ? 1 : Math.min(devicePixelRatio || 1, this.mobile ? 1.25 : Settings.quality === 'mid' ? 1.5 : 2)) * (this.dyn || 1), d = this.dpr = Math.min(q, 2560 / w, this.mobile ? Math.sqrt(950000 / Math.max(1,w*h)) : Infinity); this.w = w; this.h = h; const pw = Math.max(2, Math.round(w * d)), ph = Math.max(2, Math.round(h * d)); this.gl.setPixelRatio(1); this.gl.setSize(pw, ph, false); this.pw = pw; this.ph = ph;
     this.over.width = pw; this.over.height = ph; this.pass.size(pw, ph); this.rt.setSize(pw, ph); this.rtL.setSize(pw >> 2, ph >> 2); this.b1.setSize(pw >> 2, ph >> 2); this.b2.setSize(pw >> 2, ph >> 2); this.rtR.setSize(pw >> 2, ph >> 2);
   }
   // قناع لما خلف المجسمات من أرض وجدران: ظلها يقع عليه وحده لا على السماء، فلا تظهر أشباح حول من يطير

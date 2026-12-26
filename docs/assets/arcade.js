@@ -45,7 +45,7 @@
  }
  function cover(e){
   if(e.cover_url){if(https(e.cover_url))return e.cover_url;}
-  if(e.slug==="jerboa-mayhem")return "/assets/jerboa-mayhem.jpg";
+  if(e.slug==="jerboa-mayhem")return "/assets/jerboa-mayhem.jpg?v=3";
   if(e.slug==="hellraiser-revival-ar")return "/assets/hellraiser.jpg";
   if(e.browser_path==="play/pearl-tank/"||e.slug==="pearl-tank")return "/assets/pearl-tank.jpg";
   
@@ -86,7 +86,7 @@
    entries=out;render();
    if(inlineRelease){const e=entries.find(row=>row.slug===releaseSlug);if(!e){detail.hidden=false;say(status,"هذا الإصدار غير متاح.");$("comments-list").replaceChildren();return;}
     $("games").hidden=e.kind!=="game";
-    if(!current||current.id!==e.id){openEntry(e);if(e.kind==="game"&&!e.requires_ad)launchGame(e);}
+    if(!current||current.id!==e.id){openEntry(e);if(played?.entry.slug===e.slug){played.entry=e;$("entry-actions").hidden=true;}else if(e.kind==="game"&&!e.requires_ad)launchGame(e);}
    }
   }catch{if(request===catalogSeq){render();if(inlineRelease){detail.hidden=false;say(status,"تعذّر تحميل الإصدار. حاول مرة أخرى لاحقًا.");}else say($("game-status"),"تعذّر تحميل الألعاب. حاول مرة أخرى لاحقًا.");}}
  }
@@ -119,7 +119,7 @@
   if(u.origin!==location.origin&&(!db||u.origin!==new URL(cfg.url).origin||!u.pathname.startsWith("/storage/v1/object/sign/xmcgame-releases/")))throw new Error("URL");
   if(u.origin===location.origin&&!u.pathname.startsWith("/play/"))throw new Error("URL");
   if(jerboa(e))u.searchParams.set("v","realtime1");u.hash=new URLSearchParams({nonce}).toString();
-  const frame=node("iframe");frame.title="العب "+e.title;frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("allowfullscreen","");frame.setAttribute("allow","fullscreen");frame.referrerPolicy="no-referrer";frame.src=u.href;
+  const frame=node("iframe");frame.title="العب "+e.title;frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("allowfullscreen","");frame.setAttribute("allow","fullscreen");frame.referrerPolicy="no-referrer";frame.setAttribute("fetchpriority","high");frame.src=u.href;
   $("stage-title").textContent=e.title;say(stageStatus,"جارٍ تشغيل اللعبة…");stage.hidden=false;
   frame.addEventListener("load",()=>{if(played?.frame===frame)say(stageStatus,pearl(e)?"يتم تجهيز الحوض…":"تم فتح اللعبة");});
   $("player").replaceChildren(frame);played={frame,nonce,entry:e,ticket,recorded:false,finishSave:null};
