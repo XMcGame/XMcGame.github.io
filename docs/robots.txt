@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /owner/
+Disallow: /admin/
 Sitemap: https://xmcgame.github.io/sitemap.xml

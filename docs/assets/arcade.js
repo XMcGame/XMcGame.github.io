@@ -23,10 +23,14 @@
  const storageBase=cfg.url?cfg.url+"/storage/v1/object/public/"+bucket+"/":"";
  const https=(s)=>{try{const u=new URL(s);return u.protocol==="https:"&&!u.username&&!u.password?u:null;}catch{return null;}};
  const approvedFile=url=>Boolean(https(url)&&storageBase&&url.startsWith(storageBase));
+ const adminPage=document.body.dataset.page==="admin";
  const releaseSlug=document.body.dataset.releaseSlug||new URLSearchParams(location.search).get("slug")||"";
+ const inlineRelease=Boolean(detail&&detail.tagName!=="DIALOG"&&releaseSlug);
+ document.body.classList.toggle("entry-page",inlineRelease);
+ const detailOpen=()=>Boolean(detail&&(inlineRelease?!detail.hidden:detail.open));
  const releaseLink=e=>e.slug==="pearl-tank"?"/games/pearl-tank/":e.slug==="hellraiser-revival-ar"?"/translations/hellraiser-revival-ar/":"/release/?slug="+encodeURIComponent(e.slug);
  async function fetchRelease(url){if(!user||!approvedFile(url))throw Error("LOGIN");const {data,error}=await db.storage.from(bucket).download(url.slice(storageBase.length));if(error||!data)throw Error("DOWNLOAD");return data;}
- const sameDetail=(s,e)=>s===seq&&current?.id===e.id&&detail.open;
+ const sameDetail=(s,e)=>s===seq&&current?.id===e.id&&detailOpen();
  const format=n=>n===null||n===undefined?"—":Number(n).toLocaleString("ar");
  function metrics(e){
   const wrap=node("div",null,"metrics");
@@ -44,21 +48,17 @@
  }
  function card(e){
   const card=node("article",null,"card"), art=node("div",null,"card-art");
-  const src=cover(e);if(src){const img=node("img");img.src=src;img.alt="";img.loading="lazy";const artLink=node("a");artLink.href=releaseLink(e);artLink.setAttribute("aria-label",e.title);artLink.append(img);art.append(artLink);}else art.textContent=e.kind==="game"?"✦":"✎";
+  const src=cover(e);if(src){const img=node("img");img.src=src;img.alt="";img.loading="lazy";const artLink=node("a");artLink.href=releaseLink(e);artLink.setAttribute("aria-label",e.title);artLink.append(img);art.append(artLink);}else{const a=node("a",e.kind==="game"?"✦":"✎","card-placeholder");a.href=releaseLink(e);a.setAttribute("aria-label",e.title);art.append(a);}
   const body=node("div",null,"card-body"),badge=node("span",e.kind==="game"?"لعبة المتصفح":"تعريب عربي","card-badge");art.append(badge);
   const heading=node("h3",e.kind==="patch"&&e.game_title?e.game_title:e.title);const titleLink=node("a",heading.textContent);titleLink.href=releaseLink(e);heading.replaceChildren(titleLink);body.append(heading,node("p",e.description));
   const specs=node("div",null,"release-specs");
   const spec=(title,value)=>{const item=node("div",null,"release-spec");item.append(node("small",title),node("strong",value));return item;};
   specs.append(spec("الإصدار",e.kind==="patch"?e.game_version:e.version||"—"),spec("المنصة",e.kind==="game"?"المتصفح":platforms[e.platform]||"كمبيوتر"),spec("اللغة","العربية"));
   body.append(specs,metrics(e));
-  const actions=node("div",null,"card-actions"),feedback=node("p",null,"card-feedback");feedback.setAttribute("role","status");feedback.hidden=true;
-  if(e.kind==="game")actions.append(btn("▶  العب الآن",()=>launchGame(e),"accent card-primary"));
-  else if(e.download_url&&approvedFile(e.download_url))actions.append(btn("↓  تحميل التعريب",ev=>downloadRelease(e,ev.currentTarget,feedback),"accent card-primary"));
-  else actions.append(btn("↓  تحميل التعريب",()=>openEntry(e),"accent card-primary"));
-  if(releaseSlug)actions.append(btn(e.kind==="game"?"عن اللعبة":"طريقة التركيب",()=>openEntry(e),"card-secondary"));else{const more=node("a",e.kind==="game"?"التفاصيل":"طريقة التركيب","button card-secondary");more.href=releaseLink(e);actions.append(more);}
-  body.append(actions,feedback);card.append(art,body);return card;
+  card.append(art,body);return card;
  }
  function render(){
+  if(adminPage||inlineRelease)return;
   for(const k of ["game","patch"]){
    const q=norm($(k+"-search").value), selection=k==="patch"?$("platform").value:"";
    const items=entries.filter(e=>(!releaseSlug||e.slug===releaseSlug)&&e.kind===k&&(!selection||e.platform===selection)&&norm([e.title,e.game_title,e.description].join(" ")).includes(q));
@@ -67,6 +67,7 @@
   }
  }
  async function catalog(){
+  if(adminPage)return;
   if(!db){render();return;}
   const request=++catalogSeq;
   try{
@@ -78,7 +79,11 @@
     out.push(...data);if(data.length<100)break;
    }
    entries=out;render();
-  }catch{if(request===catalogSeq){render();say($("patch-status"),"تعذّر تحميل فهرس التعريبات. حاول مرة أخرى لاحقًا.");}}
+   if(inlineRelease){const e=entries.find(row=>row.slug===releaseSlug);if(!e){detail.hidden=false;say(status,"هذا الإصدار غير متاح.");$("comments-list").replaceChildren();return;}
+    $("games").hidden=e.kind!=="game";$("patches").hidden=e.kind!=="patch";
+    if(!current||current.id!==e.id){openEntry(e);if(e.kind==="game"&&!e.requires_ad)launchGame(e);}
+   }
+  }catch{if(request===catalogSeq){render();if(inlineRelease){detail.hidden=false;say(status,"تعذّر تحميل الإصدار. حاول مرة أخرى لاحقًا.");}else say($("patch-status"),"تعذّر تحميل فهرس التعريبات. حاول مرة أخرى لاحقًا.");}}
  }
  async function refreshMetrics(id){
   if(!db)return;
@@ -86,16 +91,16 @@
    if(error||!data)return;
    entries=entries.map(row=>row.id===id?{...row,...data}:row);
    render();
-   if(current?.id===id&&detail.open){Object.assign(current,data);$("details-content").querySelector(".metrics")?.replaceWith(metrics(current));}
+   if(current?.id===id&&detailOpen()){Object.assign(current,data);$("details-content").querySelector(".metrics")?.replaceWith(metrics(current));}
   }catch{}
  }
  async function observe(e,kind){
   if(!db)return;
   try{const {error}=await db.rpc("xmcgame_observe",{p_entry:e.id,p_browser:browser,p_kind:kind});if(!error)refreshMetrics(e.id);}catch{}
  }
- for(const id of ["game-search","patch-search","platform"])$(id).addEventListener(id==="platform"?"change":"input",render);
+ for(const id of ["game-search","patch-search","platform"])$(id)?.addEventListener(id==="platform"?"change":"input",render);
  for(const b of document.querySelectorAll("[data-close]"))b.addEventListener("click",()=>b.closest("dialog").close());
- detail.addEventListener("close",()=>{++seq;current=null;});
+ detail?.addEventListener("close",()=>{++seq;current=null;});
  async function edge(action,params={}){
   if(!db)throw new Error("BACKEND");
   const response=await fetch(cfg.url.replace(/\/$/,"")+"/functions/v1/arcade",{method:"POST",headers:{apikey:cfg.publishableKey,"content-type":"application/json"},body:JSON.stringify({action,browser,...params})});
@@ -113,21 +118,21 @@
   $("stage-title").textContent=e.title;say(stageStatus,"جارٍ تشغيل اللعبة…");stage.hidden=false;
   frame.addEventListener("load",()=>{if(played?.frame===frame)say(stageStatus,pearl(e)?"يتم تجهيز الحوض…":"تم فتح اللعبة");});
   $("player").replaceChildren(frame);played={frame,nonce,entry:e,ticket,recorded:false,finishSave:null};
-  if(detail.open)detail.close();stage.scrollIntoView?.({behavior:"smooth",block:"start"});
+  if(!inlineRelease&&detailOpen())detail.close();if(inlineRelease)$("entry-actions").hidden=true;else stage.scrollIntoView?.({behavior:"smooth",block:"start"});
  }
  function play(e,url,ticket){if(played)return closeGame(false).then(()=>mountGame(e,url,ticket));mountGame(e,url,ticket);}
  function launchGame(e){
   if(pearl(e)){play(e,"/play/pearl-tank/",null);return;}
-  openEntry(e);enter(e);
+  if(!inlineRelease||current?.id!==e.id)openEntry(e);enter(e);
  }
  async function closeGame(scroll=true){
   const p=played;if(!p)return;
   if(pearl(p.entry)&&p.frame.contentWindow){await new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);resolve();};p.finishSave=done;timer=setTimeout(done,350);p.frame.contentWindow.postMessage({type:"xmcgame-save-request",nonce:p.nonce},"*");});}
   if(played!==p)return;played=null;$("player").replaceChildren();stage.hidden=true;stage.classList.remove("stage-expanded");if(document.fullscreenElement===stage)document.exitFullscreen?.().catch(()=>{});
-  if(scroll)$("game-results").scrollIntoView?.({behavior:"smooth",block:"nearest"});
+  if(inlineRelease)$("entry-actions").hidden=false;else if(scroll)$("game-results").scrollIntoView?.({behavior:"smooth",block:"nearest"});
  }
- $("stage-close").addEventListener("click",()=>closeGame());
- $("stage-fullscreen").addEventListener("click",async()=>{
+ $("stage-close")?.addEventListener("click",()=>closeGame());
+ $("stage-fullscreen")?.addEventListener("click",async()=>{
   try{if(document.fullscreenElement===stage)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else stage.classList.toggle("stage-expanded");}catch{stage.classList.toggle("stage-expanded");}
  });
  window.addEventListener("message",async event=>{
@@ -225,18 +230,19 @@
  function openEntry(e){
   ++seq;current={...e};say(status,"");
   const s=seq;const title=e.kind==="patch"&&e.game_title?e.game_title:e.title;
-  $("details-title").textContent=title;
+  $("details-title").textContent=inlineRelease?(e.kind==="game"?"معلومات اللعبة":"معلومات التعريب"):title;
+  if(inlineRelease){const h=$("intro-title");if(h)h.textContent=title;const hero=document.querySelector(".hero-art img");const src=cover(e);if(hero&&src){hero.src=src;hero.alt=title;}}
   const content=$("details-content");content.replaceChildren(node("span",label(e),"chip"),node("p",e.description),metrics(e));
-  const image=cover(e);if(image){const img=node("img");img.src=image;img.alt=title;img.className="details-cover";content.prepend(img);}
+  const image=cover(e);if(image&&!inlineRelease){const img=node("img");img.src=image;img.alt=title;img.className="details-cover";content.prepend(img);}
   if(e.kind==="patch"){content.append(node("p","إصدار اللعبة المتوافق مع التعريب: "+e.game_version));if(e.version)content.append(node("p","إصدار التعريب: "+e.version));}
   if(e.instructions)content.append(node("p",e.instructions));
-  const actions=$("entry-actions");actions.replaceChildren();
+  const actions=$("entry-actions");actions.hidden=false;actions.replaceChildren();
   if(e.kind==="patch"&&e.download_url&&approvedFile(e.download_url)){
    actions.append(btn("↓  تحميل التعريب",ev=>downloadRelease(e,ev.currentTarget),"accent"));
   }
   if(pearl(e))actions.append(btn("▶  العب الآن",()=>launchGame(e),"accent"));
   else if(e.kind==="game"||!e.download_url)actions.append(btn(e.kind==="game"?(e.requires_ad?"شاهد إعلانًا ثم العب":"ابدأ اللعب"):"شاهد إعلانًا للتنزيل",()=>enter(e),"accent"));
-  if(!detail.open)detail.showModal();
+  if(inlineRelease)detail.hidden=false;else if(!detail.open)detail.showModal();
   loadComments();
   setTimeout(()=>{if(sameDetail(s,e)&&!document.hidden)observe(e,"view");},1000);
  }
@@ -246,7 +252,7 @@
  const displayAccount=()=>user?.email?.endsWith("@members.xmcgame.github.io")?user.email.split("@")[0]:user?.email||"أنت مسجّل الدخول.";
  function openAuth(mode){setMode(mode);if(!auth.open)auth.showModal();}
  function setMode(mode){
-  if(!cfg.registrationReady&&["signup","reset"].includes(mode))mode="signin";
+  if((adminPage||!cfg.registrationReady)&&["signup","reset"].includes(mode))mode="signin";
   authMode=mode;const names={signin:"تسجيل الدخول",signup:"حساب جديد",reset:"استعادة كلمة المرور",update:"كلمة مرور جديدة",change:"تغيير كلمة المرور",account:"حسابي"};
   $("auth-title").textContent=names[mode];$("auth-submit").textContent=["reset","update","change"].includes(mode)?"حفظ كلمة المرور":names[mode];
   $("auth-tabs").hidden=!db||["update","change","account"].includes(mode);$("auth-form").hidden=!db||mode==="account";$("logout").hidden=mode!=="account";$("change-password").hidden=mode!=="account";
@@ -258,11 +264,12 @@
   $("password-wrap").hidden=false;$("password").disabled=false;$("password-label").textContent=mode==="signin"?"كلمة المرور":"كلمة المرور الجديدة";
   $("password").minLength=mode==="signin"?0:12;$("password").autocomplete=mode==="signin"?"current-password":"new-password";$("password").value="";
   $("recovery-result").hidden=true;$("recovery-value").value="";
-  for(const b of $("auth-tabs").querySelectorAll("button")){b.hidden=!cfg.registrationReady&&["signup","reset"].includes(b.dataset.auth);b.setAttribute("aria-pressed",String(b.dataset.auth===mode));}
+  for(const b of $("auth-tabs").querySelectorAll("button")){b.hidden=(adminPage||!cfg.registrationReady)&&["signup","reset"].includes(b.dataset.auth);b.setAttribute("aria-pressed",String(b.dataset.auth===mode));}
   say($("auth-message"),!db?"تسجيل الحسابات غير متاح حاليًا.":mode==="account"?displayAccount():mode==="signup"?"اختر اسمًا بالإنجليزية من 3 إلى 24 حرفًا أو رقمًا، ويمكنك استخدام الشرطة السفلية. لا يلزم بريد إلكتروني.":mode==="reset"?"أدخل اسم المستخدم ورمز الاستعادة المحفوظ عند التسجيل. لحساب البريد الإداري، اطلب رابط تعيين كلمة مرور جديدًا.":"");
  }
  function showRecovery(code){$("recovery-result").hidden=false;$("recovery-value").value=code;}
  $("copy-recovery").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("recovery-value").value);$("copy-recovery").textContent="تم النسخ";}catch{$("recovery-value").select();say($("auth-message"),"انسخ رمز الاستعادة المحدد يدويًا.");}});
+ $("admin-login")?.addEventListener("click",()=>openAuth("signin"));
  $("account").addEventListener("click",()=>openAuth(recovering&&user?"update":user?"account":"signin"));
  for(const b of document.querySelectorAll("[data-auth]"))b.addEventListener("click",()=>setMode(b.dataset.auth));
  $("change-password").addEventListener("click",()=>setMode("change"));
@@ -304,8 +311,8 @@
    $("comments-list").replaceChildren(...data.map(renderComment));say($("comments-status"),data.length?"":"لا توجد تعليقات منشورة.");
   }catch{if(sameDetail(s,e))say($("comments-status"),"تعذّر تحميل التعليقات.");}
  }
- $("comment-login").addEventListener("click",()=>openAuth("signin"));
- $("comment-form").addEventListener("submit",async evt=>{
+ $("comment-login")?.addEventListener("click",()=>openAuth("signin"));
+ $("comment-form")?.addEventListener("submit",async evt=>{
   evt.preventDefault();const e=current,s=seq,form=evt.currentTarget,b=form.querySelector("button[type=submit]");
   if(!db||!user||recovering||!e||b.disabled)return;
   b.disabled=true;const f=new FormData(form);
@@ -314,14 +321,18 @@
   }catch{if(sameDetail(s,e))say($("comments-status"),"تعذّر إرسال التعليق. تحقّق من النص أو انتظر قليلًا ثم حاول مجددًا.");}finally{b.disabled=false;}
  });
  function setAdmin(yes){
-  admin=yes;$("admin-link").hidden=!yes;$("admin").hidden=!yes;if(!yes){editor.hidden=true;$("moderation").replaceChildren();$("admin-entries").replaceChildren();}else {loadAdmin();if(location.hash==="#admin")$("admin").scrollIntoView?.({block:"start"});}
+  admin=yes;$("admin-link").hidden=!yes;
+  if(!adminPage)return;
+  $("admin").hidden=!yes;$("admin-gate").hidden=yes;
+  if(!yes){editor.hidden=true;$("moderation").replaceChildren();$("admin-entries").replaceChildren();$("admin-gate-message").textContent=user?"هذا الحساب لا يملك صلاحيات الإدارة.":"سجّل الدخول بحساب المدير للوصول إلى لوحة التحكم.";$("admin-login").hidden=Boolean(user);}
+  else loadAdmin();
  }
  async function sessionChanged(event,session){
   const attempt=++authSeq, prev=user?.id;user=session?.user?.is_anonymous?null:session?.user||null;
   if(event==="PASSWORD_RECOVERY")recovering=true;if(event==="SIGNED_OUT")recovering=false;
   $("account").textContent=user?"حسابي":"دخول / تسجيل";
   if(prev!==user?.id||!user||recovering)setAdmin(false);
-  if(detail.open)loadComments();
+  if(detailOpen())loadComments();
   if(user&&recovering){openAuth("update");return;}
   if(!user)return;
   try{const {data,error}=await db.from("xmcgame_admins").select("user_id").eq("user_id",user.id).maybeSingle();
@@ -356,7 +367,7 @@
   editor.elements.namedItem("object_path").closest("label").hidden=kind!=="game";
   editor.elements.namedItem("release_file").accept=kind==="game"?".html,text/html":".zip,application/zip";
  }
- editor.querySelector("[name=kind]").addEventListener("change",editorKind);
+ editor?.querySelector("[name=kind]")?.addEventListener("change",editorKind);
  async function edit(e=null){
   if(!admin)return;const a=authSeq;editId=e?.id??null;editor.reset();editor.hidden=false;say($("editor-status"),"");
   if(e){for(const [k,v] of Object.entries(e)){const f=editor.elements.namedItem(k);if(f){if(f.type==="checkbox")f.checked=Boolean(v);else f.value=v??"";}}
@@ -397,9 +408,9 @@
   if(!ext||file.size>8*1024*1024)throw Error("IMAGE_SIZE");
   const path="covers/"+uuid()+"."+ext,coverBucket="xmcgame-covers";const {error}=await db.storage.from(coverBucket).upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;uploaded.push({bucket:coverBucket,path});return cfg.url+"/storage/v1/object/public/"+coverBucket+"/"+path;
  }
- $("new-entry").addEventListener("click",()=>edit());
- $("cancel-edit").addEventListener("click",()=>{editor.hidden=true;editId=null;});
- editor.addEventListener("submit",async evt=>{
+ $("new-entry")?.addEventListener("click",()=>edit());
+ $("cancel-edit")?.addEventListener("click",()=>{editor.hidden=true;editId=null;});
+ editor?.addEventListener("submit",async evt=>{
   evt.preventDefault();if(!admin)return;
   const b=editor.querySelector("button[type=submit]");if(b.disabled)return;b.disabled=true;
   const f=new FormData(editor),p={},uploaded=[];
@@ -418,5 +429,6 @@
   finally{b.disabled=false;}
  });
  if(db)db.auth.onAuthStateChange((event,session)=>setTimeout(()=>sessionChanged(event,session),0));
+ if(!adminPage&&location.hash==="#admin")location.replace("/admin/");
  render();catalog();
 })();

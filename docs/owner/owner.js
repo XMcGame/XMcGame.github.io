@@ -13,7 +13,7 @@
   try{
    if(!sessionVerified){const result=await db.auth.verifyOtp({token_hash:token,type:"recovery"});if(result.error||!result.data.session)throw Error("INVITE");sessionVerified=true;}
    const result=await db.auth.updateUser({password});if(result.error)throw Error("UPDATE");
-   form.reset();message.textContent="تم تعيين كلمة المرور. جارٍ فتح لوحة التحكم…";location.replace("../#admin");
+   form.reset();message.textContent="تم تعيين كلمة المرور. جارٍ فتح لوحة التحكم…";location.replace("/admin/");
   }catch(error){message.textContent=error.message==="INVITE"?"انتهت صلاحية الرابط أو تم استخدامه. اطلب رابطًا جديدًا.":"تعذّر حفظ كلمة المرور. جرّب كلمة مرور أخرى.";}finally{button.disabled=false;}
  });
 })();
