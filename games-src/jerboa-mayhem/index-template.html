@@ -20,7 +20,7 @@
   <div id="cine" aria-hidden="true"></div><button id="skipHint">المسافة: تخطي المشهد</button>
   <div id="wbox"><button id="btnWpn" aria-label="قائمة الأسلحة"><canvas id="wicon" width="128" height="128"></canvas><i id="wcount"></i></button><div><b id="wname"></b><span id="whint"></span><button id="btnFuse" hidden></button></div></div>
   <button id="btnDrop" hidden>إسقاط الطرد</button>
-  <div id="netb" hidden><i></i><span dir="ltr"></span><button id="btnChat" aria-label="محادثة"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button></div><form id="gchat" hidden><input maxlength="120" autocomplete="off" placeholder="اكتب رسالة ثم Enter" aria-label="اكتب رسالة"></form><p id="netw" role="status" hidden></p>
+  <div id="netb" hidden><i></i><span dir="ltr"></span><button id="btnChat" aria-label="محادثة"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button></div><form id="gchat" hidden><input maxlength="120" autocomplete="off" placeholder="اكتب رسالة" aria-label="اكتب رسالة" enterkeyhint="send"><button type="submit">إرسال</button><button type="button" id="chatClose" aria-label="إغلاق">×</button></form><p id="netw" role="status" hidden></p>
   <div id="banner"><b id="bTeam"></b><span id="bName"></span><small id="bHint"></small></div>
   <div id="pad"><div><button data-key="ArrowLeft" aria-label="يسار"><svg viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7"/></svg></button><button data-key="ArrowRight" aria-label="يمين"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7"/></svg></button><button data-key="ArrowUp" aria-label="أعلى"><svg viewBox="0 0 24 24"><path d="M5 15l7-8 7 8"/></svg></button><button data-key="ArrowDown" aria-label="أسفل"><svg viewBox="0 0 24 24"><path d="M5 9l7 8 7-8"/></svg></button></div><div><button data-key="Backspace">شقلبة</button><button data-key="Enter">قفز</button><button data-key="Space" class="fire">أطلق</button></div></div>
 </div>
@@ -74,7 +74,7 @@
 
 <section id="s-room" class="screen"><div class="panel full"><header><button class="back" id="rmBack">مغادرة</button><h2 id="rmT">الغرفة</h2><div id="rmCode"><span>الرمز</span><b dir="ltr"></b><button id="rmCopy" class="back">نسخ</button></div></header><div class="body room">
   <div class="col"><div class="ch"><h3>الفرق <i id="rmN"></i></h3><button id="rmBot">إضافة بوت</button></div><div id="rmSeats"></div></div>
-  <div class="col"><div class="card" id="rmRules"></div><div class="chat"><div id="rmChat" aria-live="polite"></div><form id="rmSay"><input maxlength="120" autocomplete="off" placeholder="اكتب رسالة" aria-label="اكتب رسالة"><button>إرسال</button></form></div></div>
+  <div class="col"><div class="card" id="rmRules"></div><div class="chat"><div id="rmChat" aria-live="polite"></div><form id="rmSay"><input maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="اكتب رسالة" aria-label="اكتب رسالة"><button>إرسال</button></form></div></div>
 </div><footer class="lbf"><div id="rmSum"></div><button class="go hot" id="rmGo"></button></footer></div></section>
 
 <section id="s-ranks" class="screen"><div class="panel full"><header><button class="back" data-go="main">رجوع</button><h2>الفرق والترتيب</h2><button class="back alt" id="rkNew">فريق جديد</button></header><div class="body ranks">
