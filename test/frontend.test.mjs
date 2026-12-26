@@ -49,5 +49,5 @@ test("Setup-backed menus gate ads, sanitize text, and require member/admin right
 
 test("Jerboa online page mounts the owned game in a sandbox without site credentials in its URL",async()=>{
  const {$}=start(true,"games/jerboa-mayhem/index.html","https://xmcgame.github.io/games/jerboa-mayhem/");await wait();
- const frame=$("player").querySelector("iframe");assert.match(frame.src,/^https:\/\/xmcgame\.github\.io\/play\/jerboa-mayhem\/\?v=arena3#nonce=/);assert.equal(frame.getAttribute("sandbox"),"allow-scripts");assert.equal($("details").hidden,false);
+ const frame=$("player").querySelector("iframe");assert.match(frame.src,/^https:\/\/xmcgame\.github\.io\/play\/jerboa-mayhem\/\?v=arena4#nonce=/);assert.equal(frame.getAttribute("sandbox"),"allow-scripts");assert.equal($("details").hidden,false);
 });

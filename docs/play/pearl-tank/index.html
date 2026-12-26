@@ -7699,5 +7699,29 @@ try {
 }
 })();
 </script>
-</body>
+<button id="immersiveLaunch" type="button" style="position:fixed;inset:0;width:100%;height:100%;background:#060d1bd9;color:white;font:bold 21px Cairo,Tahoma,sans-serif;z-index:2147483646;border:0;cursor:pointer">⛶  ابدأ اللعب بملء الشاشة</button>
+<button id="immersiveSwitch" type="button" aria-label="ملء الشاشة" style="position:fixed;left:50%;bottom:4px;transform:translateX(-50%);width:42px;height:32px;min-height:0;padding:0;background:#0c1526aa;color:white;font:22px sans-serif;z-index:2147483645;border:0;border-radius:10px;cursor:pointer">⛶</button>
+<script>
+(()=>{
+ const root=document.documentElement,launch=document.getElementById('immersiveLaunch'),toggle=document.getElementById('immersiveSwitch');
+ const nonce=new URLSearchParams(location.hash.slice(1)).get('nonce');
+ const notify=type=>{if(parent!==window&&nonce)parent.postMessage({type,nonce},'https://xmcgame.github.io')};
+ async function enter(){
+   launch.remove();
+   window.focus();
+   try{
+     if(root.requestFullscreen)await root.requestFullscreen();
+     else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();
+     else notify('game-expand');
+   }catch{notify('game-expand')}
+ }
+ launch.onclick=enter;
+ toggle.onclick=()=>{
+   if(document.fullscreenElement)document.exitFullscreen();
+   else if(document.webkitFullscreenElement)document.webkitExitFullscreen();
+   else enter();
+ };
+ addEventListener('message',e=>{if(e.source===parent&&e.origin==='https://xmcgame.github.io'&&e.data?.nonce===nonce&&e.data.type==='game-entered')launch.remove()});
+})();
+</script></body>
 </html>

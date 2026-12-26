@@ -10,7 +10,7 @@
 <meta property="og:title" content="شغب اليرابيع | Jerboa Mayhem"><meta property="og:description" content="لعبة قتال مدفعي بالأدوار من XMcGame. تحدَّ أصدقاءك في غرف إلكترونية على ثماني خرائط قابلة للتدمير."><meta property="og:url" content="https://xmcgame.github.io/games/jerboa-mayhem/"><meta property="og:image" content="https://xmcgame.github.io/assets/jerboa-mayhem.jpg?v=3">
 <title>شغب اليرابيع | Jerboa Mayhem | XMcGame</title>
 <link rel="icon" href="/assets/studio-mark.png" type="image/png"><link rel="stylesheet" href="/assets/arcade.css?v=18">
-<script defer src="/assets/backend.js?v=7"></script><script defer src="/assets/supabase.js"></script><script defer src="/assets/arcade.js?v=23"></script>
+<script defer src="/assets/backend.js?v=7"></script><script defer src="/assets/supabase.js"></script><script defer src="/assets/arcade.js?v=24"></script>
 <link rel="preconnect" href="https://ojgrzuidmhuznepstomi.supabase.co"></head>
 <body class="release-page game-page" data-release-slug="jerboa-mayhem"><a class="skip" href="#games">انتقل إلى قسم الألعاب</a>
 <header class="mast"><div class="shell mast-in">
@@ -18,7 +18,7 @@
 <nav aria-label="التنقل"><a href="/">الرئيسية</a><a href="/games/">الألعاب</a><a href="/admin/" id="admin-link" hidden>الإدارة</a><button id="account" type="button">حساب اللاعب</button></nav>
 </div></header>
 <main id="top" class="shell">
-<section class="hero release-hero"><div class="hero-copy"><span class="stamp"><i></i> XMcGame</span><h1 id="intro-title">شغب اليرابيع | Jerboa Mayhem</h1><p>لعبة قتال مدفعي بالأدوار من XMcGame. تحدَّ أصدقاءك في غرف إلكترونية على ثماني خرائط قابلة للتدمير.</p><p>الإصدار 6.0 · مباريات من فريقين إلى ستة فرق، مع حساب الموقع ومستويات محفوظة. سجّل الدخول ثم افتح الأونلاين داخل اللعبة.</p></div><div class="hero-art"><img src="/assets/jerboa-mayhem.jpg?v=3" alt="شغب اليرابيع | Jerboa Mayhem"></div></section>
+<section class="hero release-hero"><div class="hero-copy"><span class="stamp"><i></i> XMcGame</span><h1 id="intro-title">شغب اليرابيع | Jerboa Mayhem</h1><p>لعبة قتال مدفعي بالأدوار من XMcGame. تحدَّ أصدقاءك في غرف إلكترونية على ثماني خرائط قابلة للتدمير.</p><p>لحماية اللاعبين، نسجّل محادثات اللعب الجماعي وعنوان الشبكة ومعرّف الجهاز لأغراض الإشراف.</p><p>الإصدار 6.0 · مباريات من فريقين إلى ستة فرق، مع حساب الموقع ومستويات محفوظة. سجّل الدخول ثم افتح الأونلاين داخل اللعبة.</p></div><div class="hero-art"><img src="/assets/jerboa-mayhem.jpg?v=3" alt="شغب اليرابيع | Jerboa Mayhem"></div></section>
 <div class="section-rule"><span>XMcGame Studio</span><span>ألعاب أصلية • مجتمع اللاعبين</span></div>
 <section id="games" class="hall games" aria-labelledby="games-title">
   <div class="section-title"><div><p class="stamp">XMcGame Originals</p><h2 id="games-title">الألعاب</h2></div><p>اختر لعبتك وابدأ المغامرة.</p></div>
@@ -26,7 +26,7 @@
   <section id="game-stage" class="game-stage" hidden aria-labelledby="stage-title">
   <div id="player" class="stage-screen"></div>
 <header class="stage-toolbar"><div class="stage-title"><span class="live-dot"></span><div><h3 id="stage-title"></h3><small id="stage-status" role="status"></small></div></div>
-<div class="actions"><a id="stage-admin" class="button" href="/admin/#jerboa" hidden>الإدارة</a><button id="stage-fullscreen" type="button" aria-label="تبديل ملء الشاشة">⛶ <span>ملء الشاشة</span></button><button id="stage-close" type="button" aria-label="إغلاق اللعبة">×</button></div></header>
+<div class="actions"><a id="stage-admin" class="button" href="/admin/jerboa/" hidden>الإدارة</a><button id="stage-fullscreen" type="button" aria-label="تبديل ملء الشاشة">⛶ <span>ملء الشاشة</span></button><button id="stage-close" type="button" aria-label="إغلاق اللعبة">×</button></div></header>
 </section>
 <div id="game-results" class="cards"><article class="card"><div class="card-body"><h3><a href="/games/jerboa-mayhem/">شغب اليرابيع | Jerboa Mayhem</a></h3><p>معارك أونلاين، غرف خاصة وعامة ومستويات محفوظة.</p></div></article></div><p id="game-status" class="notice" role="status" hidden></p>
 </section>
@@ -50,6 +50,6 @@
     <label id="password-wrap"><span id="password-label">كلمة المرور</span> <span class="password-field"><input id="password" name="password" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" required><button id="toggle-password" type="button" aria-label="إظهار أو إخفاء كلمة المرور" aria-pressed="false">إظهار</button></span></label>
     <button id="auth-submit" type="submit" class="accent">دخول</button>
   </form>
-  <a class="button accent" id="account-admin" href="/admin/#jerboa" hidden>إدارة شغب اليرابيع</a> <button id="change-password" type="button" hidden>تغيير كلمة المرور</button> <button id="logout" type="button" hidden>تسجيل الخروج</button><p id="auth-message" role="status"></p><div id="recovery-result" class="recovery-result" hidden><p>احتفظ برمز الاستعادة في مكان آمن. تحتاجه إذا نسيت كلمة المرور، ويظهر مرة واحدة فقط.</p><input id="recovery-value" dir="ltr" readonly aria-label="رمز الاستعادة"><button id="copy-recovery" type="button">نسخ الرمز</button></div>
+  <a class="button accent" id="account-admin" href="/admin/jerboa/" hidden>إدارة شغب اليرابيع</a> <button id="change-password" type="button" hidden>تغيير كلمة المرور</button> <button id="logout" type="button" hidden>تسجيل الخروج</button><p id="auth-message" role="status"></p><div id="recovery-result" class="recovery-result" hidden><p>احتفظ برمز الاستعادة في مكان آمن. تحتاجه إذا نسيت كلمة المرور، ويظهر مرة واحدة فقط.</p><input id="recovery-value" dir="ltr" readonly aria-label="رمز الاستعادة"><button id="copy-recovery" type="button">نسخ الرمز</button></div>
 </div></dialog>
 </body></html>

@@ -24,6 +24,9 @@ Deno.serve(async req=>{
  }
  const recovery=token(),newDigest=await digest(recovery);
  if(action==="register"){
+ const runtime=await rpc("jb_runtime",{}) as {cfg:{reg?:number},words:{own?:string[],block?:string[]}};
+ if(runtime.cfg.reg===0)return json({error:"REGISTRATION_CLOSED"},403);
+ if([...(runtime.words.own||[]),...(runtime.words.block||[])].some(v=>v.toLowerCase()===username))return json({error:"USERNAME_TAKEN"},409);
  const email=username+"@members.xmcgame.github.io";
  const r=await fetch(base+"/auth/v1/admin/users",{method:"POST",headers,body:JSON.stringify({email,password,email_confirm:true,app_metadata:{xmcgame_member:true},user_metadata:{username}})});
  if(!r.ok){const err=await r.json().catch(()=>({}));return json({error:err.error_code==="email_exists"||err.code==="email_exists"?"USERNAME_TAKEN":"REGISTER_FAILED"},409);}

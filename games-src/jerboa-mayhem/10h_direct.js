@@ -133,9 +133,7 @@ return cleanText;})();
         return;
       }
       if (!msg || typeof msg.mid!=='string' || msg.mid.length>48) return;
-      if (msg.t==='chat' && typeof msg.x==='string' && msg.x.length<=120) {
-        NetS.on_chat({u:id,w:seat.nick,x:filterChat(msg.x).text,mid:msg.mid});
-      } else if (msg.t==='c' && match && msg.match===match && NetS.s?.lead===id &&
+      if (msg.t==='c' && match && msg.match===match && NetS.s?.lead===id &&
           Array.isArray(msg.l) && msg.l.length<=24 && msg.l.every(q=>Array.isArray(q)
             ? q.length===2 && Number.isInteger(q[0]) && Number.isInteger(q[1]) && q[1]>0 && q[1]<=24
             : q && typeof q==='object' && Object.values(q).every(v=>typeof v==='number'||typeof v==='boolean'))) {
@@ -237,11 +235,7 @@ return cleanText;})();
   const raw=Srv.raw;
   Srv.raw=function(m) {
     if (this.open && NetS.L) {
-      if (m.t==='chat') {
-        m.mid=uid();
-        send({t:'chat',x:m.x,mid:m.mid});
-        NetS.on_chat({u:NetS.id,w:NetS.nick,x:filterChat(m.x).text,mid:m.mid});
-      } else if (m.t==='m' && m.d?.k==='c' && match) {
+      if (m.t==='m' && m.d?.k==='c' && match) {
         m.d.mid=uid();
         send({t:'c',match,l:m.d.l,mid:m.d.mid});
       }

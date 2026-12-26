@@ -9,7 +9,7 @@
 <link rel="canonical" href="https://xmcgame.github.io/">
 <title>XMcGame | عالم الألعاب</title>
 <link rel="icon" href="./assets/studio-mark.png" type="image/png"><link rel="stylesheet" href="./assets/arcade.css?v=18">
-<script defer src="./assets/backend.js?v=7"></script><script defer src="./assets/supabase.js"></script><script defer src="./assets/arcade.js?v=23"></script>
+<script defer src="./assets/backend.js?v=7"></script><script defer src="./assets/supabase.js"></script><script defer src="./assets/arcade.js?v=24"></script>
 </head>
 <body><a class="skip" href="#games">انتقل إلى قسم الألعاب</a>
 <header class="mast"><div class="shell mast-in">
@@ -32,7 +32,7 @@
   <section id="game-stage" class="game-stage" hidden aria-labelledby="stage-title">
   <div id="player" class="stage-screen"></div>
 <header class="stage-toolbar"><div class="stage-title"><span class="live-dot"></span><div><h3 id="stage-title"></h3><small id="stage-status" role="status"></small></div></div>
-<div class="actions"><a id="stage-admin" class="button" href="/admin/#jerboa" hidden>الإدارة</a><button id="stage-fullscreen" type="button" aria-label="تبديل ملء الشاشة">⛶ <span>ملء الشاشة</span></button><button id="stage-close" type="button" aria-label="إغلاق اللعبة">×</button></div></header>
+<div class="actions"><a id="stage-admin" class="button" href="/admin/jerboa/" hidden>الإدارة</a><button id="stage-fullscreen" type="button" aria-label="تبديل ملء الشاشة">⛶ <span>ملء الشاشة</span></button><button id="stage-close" type="button" aria-label="إغلاق اللعبة">×</button></div></header>
 </section>
 <div id="game-results" class="cards"><article class="card"><div class="card-body"><h3><a href="/games/jerboa-mayhem/">شغب اليرابيع | Jerboa Mayhem</a></h3><p>معارك متعددة اللاعبين ومستويات محفوظة في حساب XMcGame.</p></div></article><article class="card"><div class="card-body"><h3><a href="/games/pearl-tank/">حوض اللؤلؤ | Pearl Tank</a></h3><p>لعبة حوض أسماك عربية تعمل على المتصفح.</p></div></article></div><p id="game-status" class="notice" role="status" hidden></p>
 </section>
@@ -56,6 +56,6 @@
     <label id="password-wrap"><span id="password-label">كلمة المرور</span> <span class="password-field"><input id="password" name="password" type="password" dir="ltr" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" required><button id="toggle-password" type="button" aria-label="إظهار أو إخفاء كلمة المرور" aria-pressed="false">إظهار</button></span></label>
     <button id="auth-submit" type="submit" class="accent">دخول</button>
   </form>
-  <a class="button accent" id="account-admin" href="/admin/#jerboa" hidden>إدارة شغب اليرابيع</a> <button id="change-password" type="button" hidden>تغيير كلمة المرور</button> <button id="logout" type="button" hidden>تسجيل الخروج</button><p id="auth-message" role="status"></p><div id="recovery-result" class="recovery-result" hidden><p>احتفظ برمز الاستعادة في مكان آمن. تحتاجه إذا نسيت كلمة المرور، ويظهر مرة واحدة فقط.</p><input id="recovery-value" dir="ltr" readonly aria-label="رمز الاستعادة"><button id="copy-recovery" type="button">نسخ الرمز</button></div>
+  <a class="button accent" id="account-admin" href="/admin/jerboa/" hidden>إدارة شغب اليرابيع</a> <button id="change-password" type="button" hidden>تغيير كلمة المرور</button> <button id="logout" type="button" hidden>تسجيل الخروج</button><p id="auth-message" role="status"></p><div id="recovery-result" class="recovery-result" hidden><p>احتفظ برمز الاستعادة في مكان آمن. تحتاجه إذا نسيت كلمة المرور، ويظهر مرة واحدة فقط.</p><input id="recovery-value" dir="ltr" readonly aria-label="رمز الاستعادة"><button id="copy-recovery" type="button">نسخ الرمز</button></div>
 </div></dialog>
 </body></html>
