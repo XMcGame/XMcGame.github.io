@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id), cfg=window.XMCGAME_CONFIG||{};
  const db=/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(cfg.url||"")&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(cfg.publishableKey||"")&&window.supabase?.createClient
   ?window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{flowType:"implicit",detectSessionInUrl:true,storageKey:"xmcgame-auth"}}):null;
- const website=location.origin+location.pathname.replace(/index\.html$/,"");
+ const website=location.origin+"/";
  const builtIn="70c072e6-dd96-41d5-8f32-fc71bcaeb998", status=$("entry-status"), auth=$("auth"), detail=$("details"), editor=$("editor"), stage=$("game-stage"), stageStatus=$("stage-status");
  
  const platforms={windows:"ويندوز",linux:"لينكس",macos:"ماك",multi:"عدة منصات"};
@@ -22,7 +22,10 @@
  const bucket="xmcgame-public-downloads";
  const storageBase=cfg.url?cfg.url+"/storage/v1/object/public/"+bucket+"/":"";
  const https=(s)=>{try{const u=new URL(s);return u.protocol==="https:"&&!u.username&&!u.password?u:null;}catch{return null;}};
- const approvedFile=url=>Boolean(https(url)&&((storageBase&&url.startsWith(storageBase))||new URL(url).origin===location.origin));
+ const approvedFile=url=>Boolean(https(url)&&storageBase&&url.startsWith(storageBase));
+ const releaseSlug=document.body.dataset.releaseSlug||new URLSearchParams(location.search).get("slug")||"";
+ const releaseLink=e=>e.slug==="pearl-tank"?"/games/pearl-tank/":e.slug==="hellraiser-revival-ar"?"/translations/hellraiser-revival-ar/":"/release/?slug="+encodeURIComponent(e.slug);
+ async function fetchRelease(url){if(!user||!approvedFile(url))throw Error("LOGIN");const {data,error}=await db.storage.from(bucket).download(url.slice(storageBase.length));if(error||!data)throw Error("DOWNLOAD");return data;}
  const sameDetail=(s,e)=>s===seq&&current?.id===e.id&&detail.open;
  const format=n=>n===null||n===undefined?"—":Number(n).toLocaleString("ar");
  function metrics(e){
@@ -34,16 +37,16 @@
  }
  function cover(e){
   if(e.cover_url){if(https(e.cover_url))return e.cover_url;}
-  if(e.slug==="hellraiser-revival-ar")return "./assets/hellraiser.jpg";
-  if(e.browser_path==="play/pearl-tank/"||e.slug==="pearl-tank")return "./assets/pearl-tank.jpg";
+  if(e.slug==="hellraiser-revival-ar")return "/assets/hellraiser.jpg";
+  if(e.browser_path==="play/pearl-tank/"||e.slug==="pearl-tank")return "/assets/pearl-tank.jpg";
   
   return null;
  }
  function card(e){
-  const card=node("article",null,"card"), art=node("div",null,"card-art");art.setAttribute("aria-hidden","true");
-  const src=cover(e);if(src){const img=node("img");img.src=src;img.alt="";img.loading="lazy";art.append(img);}else art.textContent=e.kind==="game"?"✦":"✎";
+  const card=node("article",null,"card"), art=node("div",null,"card-art");
+  const src=cover(e);if(src){const img=node("img");img.src=src;img.alt="";img.loading="lazy";const artLink=node("a");artLink.href=releaseLink(e);artLink.setAttribute("aria-label",e.title);artLink.append(img);art.append(artLink);}else art.textContent=e.kind==="game"?"✦":"✎";
   const body=node("div",null,"card-body"),badge=node("span",e.kind==="game"?"لعبة المتصفح":"تعريب عربي","card-badge");art.append(badge);
-  const heading=node("h3",e.kind==="patch"&&e.game_title?e.game_title:e.title);body.append(heading,node("p",e.description));
+  const heading=node("h3",e.kind==="patch"&&e.game_title?e.game_title:e.title);const titleLink=node("a",heading.textContent);titleLink.href=releaseLink(e);heading.replaceChildren(titleLink);body.append(heading,node("p",e.description));
   const specs=node("div",null,"release-specs");
   const spec=(title,value)=>{const item=node("div",null,"release-spec");item.append(node("small",title),node("strong",value));return item;};
   specs.append(spec("الإصدار",e.kind==="patch"?e.game_version:e.version||"—"),spec("المنصة",e.kind==="game"?"المتصفح":platforms[e.platform]||"كمبيوتر"),spec("اللغة","العربية"));
@@ -52,13 +55,13 @@
   if(e.kind==="game")actions.append(btn("▶  العب الآن",()=>launchGame(e),"accent card-primary"));
   else if(e.download_url&&approvedFile(e.download_url))actions.append(btn("↓  تحميل التعريب",ev=>downloadRelease(e,ev.currentTarget,feedback),"accent card-primary"));
   else actions.append(btn("↓  تحميل التعريب",()=>openEntry(e),"accent card-primary"));
-  actions.append(btn(e.kind==="game"?"عن اللعبة":"طريقة التركيب",()=>openEntry(e),"card-secondary"));
+  if(releaseSlug)actions.append(btn(e.kind==="game"?"عن اللعبة":"طريقة التركيب",()=>openEntry(e),"card-secondary"));else{const more=node("a",e.kind==="game"?"التفاصيل":"طريقة التركيب","button card-secondary");more.href=releaseLink(e);actions.append(more);}
   body.append(actions,feedback);card.append(art,body);return card;
  }
  function render(){
   for(const k of ["game","patch"]){
    const q=norm($(k+"-search").value), selection=k==="patch"?$("platform").value:"";
-   const items=entries.filter(e=>e.kind===k&&(!selection||e.platform===selection)&&norm([e.title,e.game_title,e.description].join(" ")).includes(q));
+   const items=entries.filter(e=>(!releaseSlug||e.slug===releaseSlug)&&e.kind===k&&(!selection||e.platform===selection)&&norm([e.title,e.game_title,e.description].join(" ")).includes(q));
    $(k+"-results").replaceChildren(...items.map(card));
    say($(k+"-status"),items.length?"":q||selection?"لا توجد نتائج مطابقة.":db?"لا توجد إصدارات منشورة في هذا القسم بعد.":k==="patch"?"لم تُنشر تعريبات بعد. ستظهر هنا عند تجهيز خدمة التنزيل.":"لا توجد ألعاب منشورة بعد.");
   }
@@ -114,7 +117,7 @@
  }
  function play(e,url,ticket){if(played)return closeGame(false).then(()=>mountGame(e,url,ticket));mountGame(e,url,ticket);}
  function launchGame(e){
-  if(pearl(e)){play(e,"./play/pearl-tank/",null);return;}
+  if(pearl(e)){play(e,"/play/pearl-tank/",null);return;}
   openEntry(e);enter(e);
  }
  async function closeGame(scroll=true){
@@ -143,7 +146,7 @@
   else try{await edge("played",{ticket:p.ticket});refreshMetrics(p.entry.id);}catch{p.recorded=false;}
  });
  function enter(e){
-  if(pearl(e)){play(e,"./play/pearl-tank/",null);return;}
+  if(pearl(e)){play(e,"/play/pearl-tank/",null);return;}
   const s=seq, actions=$("entry-actions");
   if(e.id===builtIn&&!e.requires_ad){say(status,"هذا الإصدار غير متاح.");return;}
   if(!db){say(status,"خدمة الإعلانات والتنزيل غير متاحة بعد.");return;}
@@ -191,13 +194,13 @@
   const s=seq,visible=()=>feedback!==status||sameDetail(s,e);button.disabled=true;
   try{
    say(feedback,"جارٍ تجهيز التنزيل…");
-   const response=await fetch(e.download_url,{credentials:"omit"});if(!response.ok)throw Error("manifest");
-   const m=await response.json(),prefix=e.download_url.slice(storageBase.length).replace(/manifest\.json$/,"");
+   const response=await fetchRelease(e.download_url);
+   const m=JSON.parse(await response.text()),prefix=e.download_url.slice(storageBase.length).replace(/manifest\.json$/,"");
    if(!m.filename?.endsWith(".zip")||/[\\/]/.test(m.filename)||!Number.isSafeInteger(m.size)||m.size<1||m.size>512*1024*1024||!Array.isArray(m.parts)||!m.parts.length||m.parts.length>32)throw Error("manifest");
    const data=[];let done=0;
    for(const part of m.parts){
     if(typeof part.path!=="string"||!part.path.startsWith(prefix)||!/^part-\d+\.bin$/.test(part.path.slice(prefix.length))||!Number.isSafeInteger(part.size)||part.size<1||part.size>32*1024*1024||done+part.size>m.size)throw Error("manifest");
-    const r=await fetch(storageBase+part.path,{credentials:"omit"});if(!r.ok)throw Error("part");
+    const r=await fetchRelease(storageBase+part.path);
     const b=await r.arrayBuffer();if(b.byteLength!==part.size||await bytesHash(b)!==part.sha256)throw Error("checksum");
     data.push(b);done+=b.byteLength;if(visible())say(feedback,"يتم تنزيل التعريب… "+Math.round(done/m.size*100)+"%");
    }
@@ -212,14 +215,13 @@
   const s=seq,visible=()=>feedback!==status||sameDetail(s,e);button.disabled=true;
   try{
    say(feedback,"جارٍ تجهيز الملف…");
-   const r=await fetch(e.download_url,{credentials:"omit"});if(!r.ok)throw Error("download");
-   const blob=await r.blob();const signature=new Uint8Array(await blob.slice(0,4).arrayBuffer());if(signature[0]!==80||signature[1]!==75)throw Error("ZIP");const url=URL.createObjectURL(blob),a=node("a");a.href=url;
+   const blob=await fetchRelease(e.download_url);const signature=new Uint8Array(await blob.slice(0,4).arrayBuffer());if(signature[0]!==80||signature[1]!==75)throw Error("ZIP");const url=URL.createObjectURL(blob),a=node("a");a.href=url;
    const filename=new URL(e.download_url).pathname.split("/").pop();a.download=decodeURIComponent(filename)||"XMcGame.zip";
    a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);observe(e,"download");if(visible())say(feedback,"تم إرسال الملف إلى تنزيلات المتصفح.");
   }catch{if(visible())say(feedback,"تعذّر بدء التنزيل. حاول مجددًا.");}
   finally{button.disabled=false;}
  }
- function downloadRelease(e,button,feedback=status){return isManifest(e.download_url)?downloadManifest(e,button,feedback):downloadFile(e,button,feedback);}
+ function downloadRelease(e,button,feedback=status){if(!user||recovering){say(feedback,"سجّل الدخول لتحميل التعريب.");openAuth("signin");return;}return isManifest(e.download_url)?downloadManifest(e,button,feedback):downloadFile(e,button,feedback);}
  function openEntry(e){
   ++seq;current={...e};say(status,"");
   const s=seq;const title=e.kind==="patch"&&e.game_title?e.game_title:e.title;
@@ -374,7 +376,7 @@
  async function uploadCover(file,uploaded){
   const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[file.type];
   if(!ext||file.size>8*1024*1024)throw Error("IMAGE_SIZE");
-  return putFile("covers/"+uuid()+"."+ext,file,file.type,uploaded);
+  const path="covers/"+uuid()+"."+ext,coverBucket="xmcgame-covers";const {error}=await db.storage.from(coverBucket).upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;uploaded.push({bucket:coverBucket,path});return cfg.url+"/storage/v1/object/public/"+coverBucket+"/"+path;
  }
  $("new-entry").addEventListener("click",()=>edit());
  $("cancel-edit").addEventListener("click",()=>{editor.hidden=true;editId=null;});
