@@ -84,6 +84,7 @@ return cleanText;})();
   }
   function drop(id) {
     const link = peers.get(id);
+    clearInterval(link?.timer);
     peers.delete(id);
     link?.pc.close();
   }
@@ -109,11 +110,28 @@ return cleanText;})();
   };
   function attach(link, channel) {
     link.channel = channel;
+    const probe = () => {
+      if (channel.readyState !== 'open' || channel.bufferedAmount > 32768) return;
+      link.sent = performance.now();
+      try { channel.send(JSON.stringify({t:'ping',at:link.sent})); } catch {}
+    };
+    channel.onopen = probe;
+    link.timer = setInterval(probe, 2000);
+    channel.onclose = () => clearInterval(link.timer);
     channel.onmessage = event => {
       const id = link.id, seat = NetS.peer(id);
       if (!seat || peers.get(id)!==link || typeof event.data!=='string' || event.data.length>8192) return;
       let msg;
       try { msg=JSON.parse(event.data); } catch { return; }
+      if (msg?.t==='ping' && Number.isFinite(msg.at)) {
+        if (channel.readyState==='open') channel.send(JSON.stringify({t:'pong',at:msg.at}));
+        return;
+      }
+      if (msg?.t==='pong' && msg.at===link.sent && Number.isFinite(msg.at)) {
+        link.last = performance.now();
+        link.rtt = Math.max(1,Math.round(link.last-msg.at));
+        return;
+      }
       if (!msg || typeof msg.mid!=='string' || msg.mid.length>48) return;
       if (msg.t==='chat' && typeof msg.x==='string' && msg.x.length<=120) {
         NetS.on_chat({u:id,w:seat.nick,x:filterChat(msg.x).text,mid:msg.mid});
@@ -137,13 +155,20 @@ return cleanText;})();
       const pc=new RTCPeerConnection({iceServers:NETC.ice});
       link={pc,id};
       peers.set(id,link);
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState!=='failed' || peers.get(id)!==link) return;
+        drop(id);
+        if (Number(NetS.id)<Number(id)) setTimeout(()=>{
+          if (NetS.peer(id) && !peers.has(id) && Srv.open) negotiate(id);
+        },4000);
+      };
       if (remote) {
         pc.ondatachannel=e=>attach(link,e.channel);
         await pc.setRemoteDescription(remote);
       } else attach(link,pc.createDataChannel('game',{ordered:true}));
       await pc.setLocalDescription(remote ? await pc.createAnswer() : await pc.createOffer());
       if (pc.iceGatheringState!=='complete') await new Promise(resolve=>{
-        const timeout=setTimeout(resolve,1800);
+        const timeout=setTimeout(resolve,3500);
         pc.onicegatheringstatechange=()=>{
           if (pc.iceGatheringState==='complete') { clearTimeout(timeout); resolve(); }
         };
@@ -169,6 +194,25 @@ return cleanText;})();
   NetS.reset=function(){clear();reset.call(this);};
   Srv.close=function(...args){clear();return close.apply(this,args);};
   NetS.on_go=function(m){match=String(m.b);go.call(this,m);};
+  NetS.on_departure = function(m) {
+    drop(m.u);
+    const name = this.text(m.name,32);
+    this.note(m.reason==='offline' ? 'انقطع اتصال {0}' : 'انسحب {0} من الغرفة',name);
+  };
+  let routeAt = -Infinity, route;
+  Object.defineProperty(NetS,'route',{get(){
+    const now = performance.now();
+    if (now-routeAt < 500) return route;
+    routeAt = now;
+    const others = (this.L?.seats || []).filter(s=>s.kind!=='bot' && s.id!==this.id && !this.left.has(s.id));
+    const samples = others.map(s=>peers.get(s.id)).filter(l=>l?.channel?.readyState==='open' && now-l.last<6000);
+    const direct = samples.length>0 && samples.length===others.length;
+    const peerTime = samples.length ? Math.max(...samples.map(l=>l.rtt)) : 0;
+    const serverTime = Srv.ms ? Math.round(Srv.ms)+' ms' : '…';
+    const label = direct ? 'مباشر · '+peerTime+' ms' : peerTime ? 'مباشر '+peerTime+' ms / خادم '+serverTime : 'خادم · '+serverTime;
+    route = {direct,label};
+    return route;
+  }});
   const raw=Srv.raw;
   Srv.raw=function(m) {
     if (this.open && NetS.L) {
