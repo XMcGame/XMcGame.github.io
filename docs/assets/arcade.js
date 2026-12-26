@@ -2,7 +2,7 @@
 (() => {
  const $=id=>document.getElementById(id), cfg=window.XMCGAME_CONFIG||{};
  const db=/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(cfg.url||"")&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(cfg.publishableKey||"")&&window.supabase?.createClient
-  ?window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{flowType:"implicit",detectSessionInUrl:true,storageKey:"xmcgame-auth",persistSession:true,autoRefreshToken:true,...(window.XMCGAME_AUTH_STORAGE?{storage:window.XMCGAME_AUTH_STORAGE}:{})}}):null;
+  ?window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{flowType:"implicit",detectSessionInUrl:true,storageKey:"xmcgame-auth-mumbai",persistSession:true,autoRefreshToken:true,...(window.XMCGAME_AUTH_STORAGE?{storage:window.XMCGAME_AUTH_STORAGE}:{})}}):null;
  const website=location.origin+"/";
  const builtIn="70c072e6-dd96-41d5-8f32-fc71bcaeb998", status=$("entry-status"), auth=$("auth"), detail=$("details"), editor=$("editor"), stage=$("game-stage"), stageStatus=$("stage-status");
  
@@ -118,7 +118,7 @@
   const u=new URL(url,location.href),nonce=uuid();
   if(u.origin!==location.origin&&(!db||u.origin!==new URL(cfg.url).origin||!u.pathname.startsWith("/storage/v1/object/sign/xmcgame-releases/")))throw new Error("URL");
   if(u.origin===location.origin&&!u.pathname.startsWith("/play/"))throw new Error("URL");
-  if(jerboa(e))u.searchParams.set("v","direct3");u.hash=new URLSearchParams({nonce}).toString();
+  if(jerboa(e))u.searchParams.set("v","mumbai1");u.hash=new URLSearchParams({nonce}).toString();
   const frame=node("iframe");frame.title="العب "+e.title;frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("allowfullscreen","");frame.setAttribute("allow","fullscreen");frame.referrerPolicy="no-referrer";frame.setAttribute("fetchpriority","high");frame.src=u.href;
   $("stage-title").textContent=e.title;say(stageStatus,"جارٍ تشغيل اللعبة…");stage.hidden=false;
   frame.addEventListener("load",()=>{if(played?.frame===frame)say(stageStatus,pearl(e)?"يتم تجهيز الحوض…":"تم فتح اللعبة");});

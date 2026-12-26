@@ -1,5 +1,5 @@
 /* Browser-safe publishable key only. Member registration is provided by the member-auth Edge Function. */
-window.XMCGAME_CONFIG=Object.freeze({url:"https://rrnxzavdlwyegutpprig.supabase.co",publishableKey:"sb_publishable_1iHXrN-rGrkyLqe2yl0ifw_188U-k4U",registrationReady:true});
+window.XMCGAME_CONFIG=Object.freeze({url:"https://ojgrzuidmhuznepstomi.supabase.co",publishableKey:"sb_publishable_WJaOE9MX6mDOcOmqPusBcQ_jRot-SSu",registrationReady:true});
 
 // Use first-party storage where available, with tab and memory fallbacks for restricted webviews.
 (() => {

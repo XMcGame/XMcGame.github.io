@@ -4,7 +4,7 @@
  const token=location.hash.slice(1);
 
  if(!/^[A-Za-z0-9_-]{40,128}$/.test(token)||!config){message.textContent="رابط التعيين غير صالح. افتح الرابط الشخصي الذي تلقيته.";return;}
- const db=window.supabase.createClient(config.url,config.publishableKey,{auth:{storageKey:"xmcgame-auth",detectSessionInUrl:false,flowType:"implicit",persistSession:true,...(window.XMCGAME_AUTH_STORAGE?{storage:window.XMCGAME_AUTH_STORAGE}:{})}});
+ const db=window.supabase.createClient(config.url,config.publishableKey,{auth:{storageKey:"xmcgame-auth-mumbai",detectSessionInUrl:false,flowType:"implicit",persistSession:true,...(window.XMCGAME_AUTH_STORAGE?{storage:window.XMCGAME_AUTH_STORAGE}:{})}});
  form.hidden=false;message.textContent="";let sessionVerified=false;
  form.addEventListener("submit",async event=>{
   event.preventDefault();const fields=new FormData(form),password=String(fields.get("password")),button=form.querySelector("button");
