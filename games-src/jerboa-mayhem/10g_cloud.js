@@ -6,18 +6,18 @@ CloudGame.request=()=>new Promise((resolve,reject)=>{
  let timer;CloudGame.waitToken=d=>{clearTimeout(timer);CloudGame.waitToken=null;d.error?reject(Srv.fail('site_login')):resolve(d);};parent.postMessage({type:'xmcgame-jerboa-auth-request',nonce:CloudGame.nonce},CloudGame.origin);timer=setTimeout(()=>{CloudGame.waitToken=null;reject(Srv.fail('site_login'));},10000);
 });
 CloudGame.revoke=async()=>{const token=CloudGame.token;Srv.close(false);if(token)try{await fetch(CloudGame.endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"revoke",token}),keepalive:true});}catch{};};
-CloudGame.schedule=(delay=0)=>{if(CloudGame.stopped||CloudGame.busy)return;clearTimeout(CloudGame.timer);CloudGame.timer=setTimeout(()=>CloudGame.exchange(),delay);};
+CloudGame.schedule=(delay=0)=>{if(CloudGame.stopped||CloudGame.busy)return;clearTimeout(CloudGame.timer);CloudGame.timer=setTimeout(()=>CloudGame.exchange(),Math.max(delay, (CloudGame.nextSend||0)-performance.now()));};
 CloudGame.exchange=async()=>{
- if(CloudGame.stopped||CloudGame.busy||!CloudGame.token)return;CloudGame.busy=true;const state=CloudGame.token,started=performance.now(),requestId=++CloudGame.requestId;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),8000);
+ if(CloudGame.stopped||CloudGame.busy||!CloudGame.token)return;CloudGame.busy=true;CloudGame.nextSend=performance.now()+90;const state=CloudGame.token,started=performance.now(),requestId=++CloudGame.requestId;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),8000);
  if(!CloudGame.batch)CloudGame.batch={action:'exchange',token:state,batch:(typeof crypto.randomUUID==="function"?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),(n,i)=>(i===6?(n&15)|64:i===8?(n&63)|128:n).toString(16).padStart(2,"0")).join("").replace(/^(........)(....)(....)(....)(............)$/,"$1-$2-$3-$4-$5")),after:CloudGame.cursor,messages:CloudGame.queue.splice(0,50)};
  try{
-  const res=await fetch(CloudGame.endpoint,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(CloudGame.batch),signal:controller.signal});
+  const res=await fetch(CloudGame.endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(CloudGame.batch),signal:controller.signal});
   if(res.status===403)throw Srv.fail('auth');if(!res.ok)throw Srv.fail('ws');const data=await res.json();if(CloudGame.stopped||state!==CloudGame.token)return;
   CloudGame.batch=null;CloudGame.failures=0;Srv.ms=Srv.ms?Srv.ms*.7+(performance.now()-started)*.3:performance.now()-started;CloudGame.cursor=Math.max(CloudGame.cursor,data.cursor);CloudGame.lastOK=performance.now();Srv.st='on';Srv.on=data.on||0;
   for(const reply of data.replies||[])Srv.msg(JSON.stringify(reply),Srv.ws);
   for(const event of data.events||[])Srv.msg(JSON.stringify(event),Srv.ws);
  }catch(e){if(CloudGame.stopped||state!==CloudGame.token)return;CloudGame.failures++;if(e.message==='auth'||performance.now()-CloudGame.lastOK>45000){CloudGame.stopped=true;Srv.st='fail';Srv.ws=null;for(const f of Srv.wait.values())f.no(Srv.fail(e.message));Srv.wait.clear();NetS.cut();return;}}
- finally{clearTimeout(timeout);if(requestId===CloudGame.requestId){CloudGame.busy=false;if(!CloudGame.stopped){const active=NetS.L?.st==='play'||NetS.L?.st==='load';const delay=CloudGame.failures?Math.min(3000,150*2**CloudGame.failures):CloudGame.queue.length?0:CloudGame.live?2500:active?80:NetS.L?250:1600;CloudGame.schedule(delay);}}}
+ finally{clearTimeout(timeout);if(requestId===CloudGame.requestId){CloudGame.busy=false;if(!CloudGame.stopped){const active=NetS.L?.st==='play'||NetS.L?.st==='load';const delay=CloudGame.failures?Math.min(3000,150*2**CloudGame.failures):CloudGame.queue.length?0:CloudGame.live?1200:active?80:NetS.L?250:1600;CloudGame.schedule(delay);}}}
 };
 Srv.find=async()=>CloudGame.endpoint;
 Srv.tok=function(v){if(v===undefined)return CloudGame.token;if(!v)this.close();};
@@ -30,4 +30,4 @@ const oldCloudErr=NetS.err;NetS.err=function(e){if(e.message==='site_login'||e.m
 App.accTab=function(e,me){e.innerHTML=`<div class="card"><h3>${_t('حساب XMcGame')}</h3><p class="note">${_t('تقدمك ومستواك محفوظان في حساب الموقع الموحد. لتغيير كلمة المرور أو تسجيل الخروج استخدم إدارة الحساب في الموقع.')}</p><button class="go hot" id="jbAccount">${_t('إدارة الحساب')}</button></div>`;$('#jbAccount',e).onclick=()=>{if(parent!==window&&CloudGame.nonce)parent.postMessage({type:'xmcgame-jerboa-account',nonce:CloudGame.nonce},CloudGame.origin);else location.href='https://xmcgame.github.io/games/jerboa-mayhem/';};};
 const oldCloudOff=App.onOff;App.onOff=function(){oldCloudOff.call(this);const url=$('#ofUrl');if(url){url.hidden=true;url.closest('label')?.setAttribute('hidden','');}$('#ofGo').onclick=()=>{Srv.close();this.go('online');};if(this.onErr?.message==='site_login')$('#ofX').textContent=_t('سجّل الدخول إلى موقع XMcGame ثم اضغط اتصال من جديد.');if(parent===window)$('#ofGo').onclick=()=>{location.href='https://xmcgame.github.io/games/jerboa-mayhem/';};};
 addEventListener("pagehide",()=>{if(CloudGame.token)CloudGame.revoke();});
-if(parent!==window&&CloudGame.nonce)parent.postMessage({type:'xmcgame-jerboa-ready',nonce:CloudGame.nonce},CloudGame.origin);
+if(typeof window!=="undefined"&&parent!==window&&CloudGame.nonce)parent.postMessage({type:'xmcgame-jerboa-ready',nonce:CloudGame.nonce},CloudGame.origin);

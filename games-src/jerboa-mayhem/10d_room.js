@@ -26,10 +26,10 @@ class Session {
     if (this.host && !this.leading && this.gone.has(this.lead) && !this.buf.length) { this.lead = this.n.id; g.acc = 0; }
     if (this.leading) {
       if (this.host && g.act && g.act.team.ctrl === 'human' && this.gone.has(g.act.team.peer)) g.qk = g.act.team.i;
-      g.acc += d; let n = 0; while (g.acc >= STEP && n++ < 22) { g.acc -= STEP; const t = g.turnN; g.one(); this.push(g.C); if (g.turnN !== t) { this.turned(g); if (!this.leading) { g.acc = 0; break; } } if (g.over) break; } if (g.acc >= STEP) g.acc = 0; if (g.over) { this.flush(); this.fin = true; this.n.spread({ k: 's', s: { ...this.snap(g), fin: g.winner ? g.winner.i : -1 } }); this.n.ended(g); } else if (this.tx >= (this.n.direct ? 3 : 6)) this.flush(); this.idle = 0; return;
+      g.acc += d; let n = 0; while (g.acc >= STEP && n++ < 22) { g.acc -= STEP; const t = g.turnN; g.one(); this.push(g.C); if (g.turnN !== t) { this.turned(g); if (!this.leading) { g.acc = 0; break; } } if (g.over) break; } if (g.acc >= STEP) g.acc = 0; if (g.over) { this.flush(); this.fin = true; this.n.spread({ k: 's', s: { ...this.snap(g), fin: g.winner ? g.winner.i : -1 } }); this.n.ended(g); } else if (this.tx >= (this.n.srv ? 2 : this.n.direct ? 3 : 6)) this.flush(); this.idle = 0; return;
     }
     // التابع يحافظ على مخزون صغير من الأوامر، ويسرع قليلًا إذا تأخر
-    const L = this.buf.length; if (!L) { this.idle += d; g.acc = Math.min(g.acc, STEP * .99); if (this.pre !== 1) this.pre = 1; return; } if (this.pre === 1) { if (L < 3 && !this.buf.some(q => q.S) && this.idle < .055) { this.idle += d; return; } this.pre = 0; } this.idle = 0;
+    const L = this.buf.length; if (!L) { this.idle += d; g.acc = Math.min(g.acc, STEP * .99); if (this.pre !== 1) this.pre = 1; return; } if (this.pre === 1) { if (L < 2 && !this.buf.some(q => q.S) && this.idle < .055) { this.idle += d; return; } this.pre = 0; } this.idle = 0;
     g.acc = Math.min(g.acc + d * (L > 120 ? 5 : L > 45 ? 2.4 : L > 10 ? 1.35 : L < 4 ? .8 : 1), STEP * 14); while (g.acc >= STEP && this.buf.length) { const q = this.buf.shift(); if (q.G || q.H) { this.now(q); continue; } if (q.f && !this.may(q.f)) continue; if (q.S) { this.apply(g, q.S); if (this.fin) return; if (this.leading) { g.acc = 0; g.keys = {}; return; } continue; } g.acc -= STEP; g.src = q; g.one(); if (g.over) return; }
   }
   // تجميع الأوامر: الخطوات المتطابقة تُضغط في عنصر واحد

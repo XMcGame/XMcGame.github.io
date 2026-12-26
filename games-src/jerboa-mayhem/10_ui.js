@@ -113,6 +113,21 @@ const App = {
     const up = e => { const g = mouse(e); if (!g) return; g.mouse.down = false; if (pan) { if (pan.b === 2 && pan.m < 8) HUD.panel(); if (pan.b === 0 && pan.m < 14 && g.local && g.phase === 'act' && !g.cam.cine && g.wpn && g.wpn.kind === 'target' && g.time - g.actT > .12) { const p = this.R.toWorld(e.clientX, e.clientY); g.qc.t = [p[0], p[1]]; } } pan = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { pan = null; const g = G(); if (g) g.mouse.down = false; }); cv.addEventListener('pointerleave', () => { const g = G(); if (g) g.mouse.inside = false; }); $('#skipHint').onclick = () => { const g = G(); if (g) skip(g, 1); };
     cv.addEventListener('wheel', e => { const g = G(); if (!g) return; e.preventDefault(); const fit = Math.max(this.R.w / (W + 500), this.R.h / (H + 380)); if (g.local && g.wpn && g.wpn.id === 'bridge' && !e.ctrlKey) { g.qc.n = (g.qc.n ?? g.angle) + e.deltaY * .0025; return; } g.cam.mz = clamp((g.cam.mz || g.cam.z) * Math.exp(-e.deltaY * .0012), fit, 3); }, { passive: false });
     $$('[data-key]').forEach(b => { const k = b.dataset.key, f = v => e => { e.preventDefault(); if(v){try{b.setPointerCapture(e.pointerId);}catch(_){}} const g = G(); if (!g) return; if (v && k === 'Space') { if (skip(g, 1)) return; if (g.phase === 'event') { g.skip = true; return; } } else if (v && g.local) skip(g); if (v && g.phase === 'ready' && g.local) g.skip = true; g.keys[k] = v; b.classList.toggle('dn', !!v); }; b.addEventListener('pointerdown', f(1)); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => b.addEventListener(n, f(0))); b.addEventListener('contextmenu', e => e.preventDefault()); }); if (navigator.maxTouchPoints>0 || matchMedia('(any-pointer:coarse)').matches || matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
+    // Handle chat and room codes without a native form navigation in the sandbox.
+    const submitGameForm = event => {
+      const form = event.target.closest?.('#gchat, #rmSay, #onJoin');
+      if (!form || !form.onsubmit) return;
+      if (event.type === 'keydown') {
+        if (event.key !== 'Enter' || event.isComposing || event.repeat || event.target.tagName !== 'INPUT') return;
+      } else {
+        const button = event.target.closest('button');
+        if (!button || button.type !== 'submit') return;
+      }
+      event.preventDefault();
+      form.onsubmit(event);
+    };
+    document.addEventListener('click', submitGameForm);
+    document.addEventListener('keydown', submitGameForm);
     $('#btnDrop').onclick = () => { const g = G(); if (g) g.skip = true; }; $('#btnPause').onclick = () => this.pause(true); $('#btnResume').onclick = () => this.pause(false); $('#btnSet').onclick = () => { this.r_settings(); $('#s-settings').classList.add('on'); }; $('#btnQuit').onclick = () => { $('#pause').classList.remove('on'); if (Net.L) Net.leave(1); this.go('main'); }; $('#btnChat').onclick = () => this.chatBox($('#gchat').hidden); $('#gchat').onsubmit = e => { e.preventDefault(); const q=$('#gchat input'); if(q.value.trim() && Net.L && Net.st === 'on'){Net.talk(q.value); q.value=''; this.chatBox(false);} }; $('#gchat input').onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); this.chatBox(false); } }; $('#chatClose').onclick = () => this.chatBox(false); $('#resMain').onclick = () => { if (Net.L) Net.leave(1); this.go('main'); }; $('#resAgain').onclick = () => Net.L ? Net.back() : this.fight(); $('#btnWpn').onclick = () => HUD.panel(); $('#btnFuse').onclick = () => { const g = G(); if (g && g.local) g.qc.z = g.fuse % 5 + 1; };
     $('#resTeams').onclick = () => this.go('lobby'); $('#btnFull').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => { }); } catch (e) { } };
   },
