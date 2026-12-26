@@ -4,3 +4,6 @@ verify_jwt = false
 
 [functions.member-auth]
 verify_jwt = false
+
+[functions.jerboa-online]
+verify_jwt = false

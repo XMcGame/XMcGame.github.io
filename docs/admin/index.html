@@ -8,8 +8,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; frame-src 'self' https://*.supabase.co; connect-src https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://xmcgame.github.io/admin/">
 <title>لوحة إدارة XMcGame</title>
-<link rel="icon" href="/assets/studio-mark.png" type="image/png"><link rel="stylesheet" href="/assets/arcade.css?v=10">
-<script defer src="/assets/backend.js?v=5"></script><script defer src="/assets/supabase.js"></script><script defer src="/assets/arcade.js?v=11"></script>
+<link rel="icon" href="/assets/studio-mark.png" type="image/png"><link rel="stylesheet" href="/assets/arcade.css?v=11">
+<script defer src="/assets/backend.js?v=5"></script><script defer src="/assets/supabase.js"></script><script defer src="/assets/arcade.js?v=12"></script>
 </head>
 <body class="admin-page" data-page="admin"><a class="skip" href="/games/">انتقل إلى قسم الألعاب</a>
 <header class="mast"><div class="shell mast-in">
@@ -38,7 +38,7 @@
     <label class="check"><input name="requires_ad" type="checkbox"> يشترط إكمال إعلان للمحتوى الخاص</label>
     <label class="check"><input name="published" type="checkbox"> منشور للعامة</label>
   </div><div class="actions"><button type="submit" class="accent">حفظ الإصدار</button><button id="cancel-edit" type="button">إلغاء</button></div><p id="editor-status" role="status"></p><p class="notice">ارفع لعبة HTML مستقلة لتعمل داخل المتصفح، أو ملف تعريب ZIP. يمكنك رفع الغلاف أيضًا. حدد «منشور للعامة» ثم احفظ.</p></form>
-  <h3>تعليقات تنتظر المراجعة</h3><div id="moderation" class="rows"></div>
+  <section class="panel online-admin"><div class="section-title"><h3>شغب اليرابيع — الأونلاين</h3><button id="online-admin-refresh" type="button">تحديث الحالة</button></div><div id="online-admin-stats" class="release-specs"></div><h4>غرف المباريات المفتوحة</h4><div id="online-admin-rooms" class="rows"></div><h4>اللاعبون والمستويات</h4><div id="online-admin-players" class="rows"></div><h4>بلاغات اللاعبين</h4><div id="online-admin-reports" class="rows"></div><p id="online-admin-status" role="status"></p></section><h3>تعليقات تنتظر المراجعة</h3><div id="moderation" class="rows"></div>
 </section></main>
 <footer class="shell foot"><img class="footer-logo" src="/assets/studio-logo.png" alt="XMcGame Studio" width="84" height="84"><p>استوديو XMcGame · ألعاب وتعريبات عربية</p><a href="https://github.com/XMcGame" target="_blank" rel="noopener noreferrer">GitHub ↗</a></footer>
 

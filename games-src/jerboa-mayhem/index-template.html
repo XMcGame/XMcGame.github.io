@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; worker-src blob:; connect-src https://rrnxzavdlwyegutpprig.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>شغب اليرابيع</title>
+<meta name="claude:search" content="شغب اليرابيع، لعبة قتال مدفعي بالأدوار ثنائية الأبعاد على أرض قابلة للتدمير. يختار اللاعب فريقه وخصومه من قائمة مرتبة بالنقاط، ويعدل أسماء الجنود وأزياءهم وقبر الفريق، ثم يقاتل البوت أو أصدقاءه على جهاز واحد أو أونلاين بـ 50 سلاحًا ومهارة و18 زيًّا على ثماني خرائط، بالوضع الكلاسيكي أو السريع.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>/*CSS*/</style>
+</head>
+<body data-screen="main">
+<canvas id="gl"></canvas><canvas id="over"></canvas>
+
+<div id="hud">
+  <div id="bars"></div>
+  <div id="topc"><div id="timer"></div><div id="wind" data-d="r" title="الريح"><i></i></div></div>
+  <div id="topl"><button id="btnPause" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14"/></svg></button><button id="btnFull" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+  <div id="msgs" aria-live="polite"></div>
+  <div id="cine" aria-hidden="true"></div><button id="skipHint">المسافة: تخطي المشهد</button>
+  <div id="wbox"><button id="btnWpn" aria-label="قائمة الأسلحة"><canvas id="wicon" width="128" height="128"></canvas><i id="wcount"></i></button><div><b id="wname"></b><span id="whint"></span><button id="btnFuse" hidden></button></div></div>
+  <button id="btnDrop" hidden>إسقاط الطرد</button>
+  <div id="netb" hidden><i></i><span dir="ltr"></span><button id="btnChat" aria-label="محادثة"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button></div><form id="gchat" hidden><input maxlength="120" autocomplete="off" placeholder="اكتب رسالة ثم Enter" aria-label="اكتب رسالة"></form><p id="netw" role="status" hidden></p>
+  <div id="banner"><b id="bTeam"></b><span id="bName"></span><small id="bHint"></small></div>
+  <div id="pad"><div><button data-key="ArrowLeft" aria-label="يسار"><svg viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7"/></svg></button><button data-key="ArrowRight" aria-label="يمين"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7"/></svg></button><button data-key="ArrowUp" aria-label="أعلى"><svg viewBox="0 0 24 24"><path d="M5 15l7-8 7 8"/></svg></button><button data-key="ArrowDown" aria-label="أسفل"><svg viewBox="0 0 24 24"><path d="M5 9l7 8 7-8"/></svg></button></div><div><button data-key="Backspace">شقلبة</button><button data-key="Enter">قفز</button><button data-key="Space" class="fire">أطلق</button></div></div>
+</div>
+<div id="wpanel" role="dialog" aria-label="الأسلحة والمهارات"><div id="wgrid"></div><p id="winfo"><b>اختر سلاحك</b><span>مرّر فوق السلاح لقراءة وصفه</span></p></div>
+
+<main id="s-main" class="screen">
+  <div class="mside"><div class="logo"><h1>شغب اليرابيع</h1><p>حرب صغيرة، فوضى كبيرة</p></div>
+  <nav><button class="mi a" data-go="solo"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.6-4.6 3.6-7 8-7s7.400 2.400 8 7"/></svg></i><span><b>لعب فردي</b><small>أنت ضد البوت</small></span></button><button class="mi b" data-go="group"><i><svg viewBox="0 0 24 24"><circle cx="8.600" cy="8.600" r="3.600"/><circle cx="17" cy="9.600" r="2.800"/><path d="M2.400 20c.5-4 2.700-6 6.200-6s5.700 2 6.200 6M17.200 14.600c2.600 0 4 1.600 4.400 4.600"/></svg></i><span><b>لعب جماعي</b><small>أصدقاء وبوتات على جهاز واحد</small></span></button><button class="mi n" data-go="online"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9z"/></svg></i><span><b>أونلاين</b><small>العب مع أصدقائك من أي مكان</small></span></button><button class="mi c" data-go="ranks"><i><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H3.600c0 3.400 1.200 5 3.800 5.400M17 5h3.400c0 3.400-1.200 5-3.800 5.400M12 14v4M8 20.600h8"/></svg></i><span><b>الفرق والترتيب</b><small>النقاط والأسماء والأزياء والقبور</small></span></button><div class="mrow"><button class="mi s" data-go="arms"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></i><b>الأسلحة</b></button><button class="mi s" data-go="help"><i><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.700-4.600-2-8-2v14c3.400 0 6 .3 8 2 2-1.700 4.600-2 8-2V4c-3.400 0-6 .3-8 2zM12 6v14"/></svg></i><b>طريقة اللعب</b></button><button class="mi s" data-go="settings"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.200"/><path d="M12 2.600v3M12 18.400v3M2.600 12h3M18.400 12h3M5.400 5.400l2.100 2.100M16.500 16.500l2.100 2.100M5.400 18.600l2.100-2.100M16.500 7.500l2.100-2.100"/></svg></i><b>الإعدادات</b></button></div></nav></div>
+  <canvas id="mainArt" aria-hidden="true"></canvas>
+  <div id="studio" role="img" aria-label="XMcGame"></div>
+</main>
+
+<section id="s-lobby" class="screen"><div class="panel full"><header><button class="back" id="lbBack">رجوع</button><h2 id="lbTitle"></h2><ol id="steps"><li><button data-s="0"><i>1</i><b>الفرق</b></button></li><li><button data-s="1"><i>2</i><b>الوضع والقواعد</b></button></li><li><button data-s="2"><i>3</i><b>الخريطة</b></button></li></ol></header>
+  <div class="body lobby" data-st="0">
+    <div class="col rost"><div class="ch"><h3>كل الفرق</h3><div class="seg" id="lbTabs"><button data-v="all">الكل</button><button data-v="human">لاعبون</button><button data-v="bot">بوتات</button></div></div><ol id="rlist"></ol></div>
+    <div class="col sel3"><div class="ch"><h3>في المعركة <i id="lbN"></i></h3><button id="lbQuick">خصوم عشوائيون</button></div><div id="picks"></div><p id="lbHint" class="note"></p></div>
+  </div>
+  <div class="body" data-st="1"><div id="modes"></div><div id="opts"></div></div>
+  <div class="body" data-st="2"><div id="maps"></div></div>
+  <footer class="lbf"><div id="lbSum"></div><button class="go" id="lbNow">ابدأ الآن</button><button class="go hot" id="lbGo">التالي</button></footer>
+</div></section>
+
+<section id="s-online" class="screen"><div class="panel full"><header><button class="back" id="onBack">رجوع</button><h2>أونلاين</h2><span id="onOn" class="onc"></span><span id="onSt" class="nst" role="status"></span></header>
+<div class="body auth" id="onAuth" hidden>
+  <div class="tstage"><canvas id="auBig"></canvas><div class="plate pick"><button type="button" class="ar" id="auPrev" aria-label="الشخصية السابقة"><svg viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7"/></svg></button><div><b id="auCos"></b><span>اختر شخصيتك</span></div><button type="button" class="ar" id="auNext" aria-label="الشخصية التالية"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7"/></svg></button></div></div>
+  <form id="auForm" autocomplete="on"><div class="seg wideS" id="auTabs"><button type="button" data-v="reg">حساب جديد</button><button type="button" data-v="login">لدي حساب</button></div>
+    <p class="note" id="auTip"></p>
+    <label class="fld"><span>اسم اللاعب</span><span class="inw"><input id="auName" maxlength="14" autocomplete="username" spellcheck="false" autocapitalize="off"><i id="auOk"></i></span><small id="auHint" class="hint"></small></label>
+    <label class="fld" id="auRecL"><span>رمز الاسترداد</span><input id="auRec" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label>
+    <label class="fld"><span id="auPL">كلمة المرور</span><span class="inw"><input id="auPass" type="password" maxlength="72" dir="ltr"><button type="button" class="eye" aria-label="إظهار كلمة المرور"><svg viewBox="0 0 24 24"><path d="M2 12c3-5 6.300-7 10-7s7 2 10 7c-3 5-6.300 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+    <p id="auMsg" class="note" role="alert"></p><button class="go hot" id="auGo"></button><button type="button" class="lnk" id="auForgot"></button></form>
+</div>
+<div class="body off" id="onOff" hidden><div class="card"><h3 id="ofT"></h3><p class="note" id="ofX"></p><label class="fld"><span>عنوان الخادم</span><input id="ofUrl" dir="ltr" autocomplete="off" spellcheck="false" placeholder="https://play.example.com"></label><button class="go hot" id="ofGo">اتصال</button></div></div>
+<div class="body onl" id="onHome" hidden>
+  <div class="col">
+    <div class="card" id="onMe"></div>
+    <div class="card"><h3>فريقك في المعركة</h3><div class="mine"><button id="onPrev" class="ar" aria-label="الفريق السابق"><svg viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7"/></svg></button><canvas id="onFace" width="190" height="190"></canvas><button id="onNext" class="ar" aria-label="الفريق التالي"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7"/></svg></button><div class="mf"><b id="onTeam"></b><label class="fld" id="onNickL"><span>اسمك في الغرفة</span><input id="onNick" maxlength="14" autocomplete="off"></label><button id="onEdit">تعديل الفريق</button></div></div></div>
+    <div class="card"><button class="go hot big" id="onQuick">مباراة سريعة</button><div class="two"><button class="go" id="onPub">غرفة عامة</button><button class="go" id="onPriv">غرفة خاصة</button></div><form id="onJoin" class="two"><input id="onCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="ABCDE" aria-label="رمز الغرفة"><button class="go">انضم</button></form></div>
+  </div>
+  <div class="col"><p id="onMotd" hidden></p><div class="ch" id="onLh"><h3>الغرف العامة</h3><button id="onRef">تحديث</button></div><ol id="onList"></ol><div class="card" id="onInfo"></div><p id="onMsg" class="note" role="alert"></p></div>
+</div></div></section>
+
+<section id="s-prof" class="screen"><div class="panel full"><header><button class="back" id="pfBack">رجوع</button><h2>البروفايل</h2><button class="back alt" id="pfOut">تسجيل الخروج</button></header><div class="body team prof">
+  <div class="tstage"><canvas id="pfBig"></canvas><div class="plate pick"><button class="ar" id="pfPrev" aria-label="الشخصية السابقة"><svg viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7"/></svg></button><div><b id="pfCos"></b><span id="pfDesc"></span></div><button class="ar" id="pfNext" aria-label="الشخصية التالية"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7"/></svg></button></div></div>
+  <div class="tform"><div id="pfCard"></div><div class="tabs" id="pfTabs"><button data-v="char">الشخصية</button><button data-v="pic">الصورة</button><button data-v="lv">المستويات</button><button data-v="acc">الحساب</button></div>
+    <div class="ptab" data-p="char"><p class="note">شخصيتك تظهر في بروفايلك، ويلبسها قائد فريقك في معارك الأونلاين.</p><div id="pfGrid" class="cosg"></div></div>
+    <div class="ptab" data-p="pic"></div><div class="ptab" data-p="lv"></div><div class="ptab" data-p="acc"></div></div>
+</div></div></section>
+
+<section id="s-top" class="screen"><div class="panel wide"><header><button class="back" id="tpBack">رجوع</button><h2>المتصدرون</h2><div class="seg" id="tpTabs"><button data-v="xp">المستوى</button><button data-v="wins">الانتصارات</button><button data-v="kills">الإقصاء</button></div></header><div class="body"><ol id="tpList"></ol></div><footer class="lbf"><div id="tpMe"></div></footer></div></section>
+
+<section id="s-room" class="screen"><div class="panel full"><header><button class="back" id="rmBack">مغادرة</button><h2 id="rmT">الغرفة</h2><div id="rmCode"><span>الرمز</span><b dir="ltr"></b><button id="rmCopy" class="back">نسخ</button></div></header><div class="body room">
+  <div class="col"><div class="ch"><h3>الفرق <i id="rmN"></i></h3><button id="rmBot">إضافة بوت</button></div><div id="rmSeats"></div></div>
+  <div class="col"><div class="card" id="rmRules"></div><div class="chat"><div id="rmChat" aria-live="polite"></div><form id="rmSay"><input maxlength="120" autocomplete="off" placeholder="اكتب رسالة" aria-label="اكتب رسالة"><button>إرسال</button></form></div></div>
+</div><footer class="lbf"><div id="rmSum"></div><button class="go hot" id="rmGo"></button></footer></div></section>
+
+<section id="s-ranks" class="screen"><div class="panel full"><header><button class="back" data-go="main">رجوع</button><h2>الفرق والترتيب</h2><button class="back alt" id="rkNew">فريق جديد</button></header><div class="body ranks">
+  <div class="podb"><div id="podium"></div><p class="note">كل إقصاء +1، والفوز +3، والخسارة −2</p></div>
+  <div class="col"><div class="ch"><h3>الترتيب</h3><div class="seg" id="rkTabs"><button data-v="all">الكل</button><button data-v="human">لاعبون</button><button data-v="bot">بوتات</button></div></div><ol id="rkList"></ol></div>
+</div></div></section>
+
+<section id="s-team" class="screen"><div class="panel full"><header><button class="back" id="tmBack">رجوع</button><h2>تعديل الفريق</h2><button id="tmDel" class="back alt">حذف الفريق</button></header><div class="body team">
+  <div class="tstage"><canvas id="tmBig"></canvas><div class="plate"><b id="tmSol"></b><span id="tmCos"></span></div><div id="tmStats"></div></div>
+  <div class="tform"><div id="tmTabs"><button data-v="id">الهوية</button><button data-v="men">الجنود وأزياؤهم</button><button data-v="grave">قبر الفريق</button></div>
+    <div id="tmId"><label class="fld">اسم الفريق<input id="tmName" maxlength="16" autocomplete="off"></label><div class="fld"><span>من يتحكم به</span><div class="seg" id="tmKind"></div></div><div class="fld"><span>لون الفريق</span><div id="tmCol"></div></div></div>
+    <div id="tmMen" hidden><div class="ch"><h3>الجنود</h3><button id="tmRand">أسماء عشوائية</button></div><div id="solGrid"></div><div class="ch"><h3><span>زي</span> <b id="cosFor"></b></h3><span class="row"><button id="tmAll">للجميع</button><button id="tmMix">أزياء منوّعة</button></span></div><div id="cosGrid"></div></div>
+    <div id="tmGrave" hidden><p class="note">قبر واحد موحّد لكل جنود الفريق، يظهر مكان الجندي عند خروجه من المعركة.</p><div id="graveGrid"></div></div></div>
+</div></div></section>
+
+<section id="s-arms" class="screen"><div class="panel wide"><header><button class="back" data-go="main">رجوع</button><h2>50 سلاحًا ومهارة</h2></header><div class="body"><div id="armTabs"></div><ul id="armsGrid"></ul></div></div></section>
+
+<section id="s-help" class="screen"><div class="panel wide"><header><button class="back" data-go="main">رجوع</button><h2>طريقة اللعب</h2></header><div class="body helpg"><section><h3>الفكرة</h3><p>كل فريق يلعب بالدور. حرّك يربوعك، اختر سلاحًا، ثم أسقط الخصوم خارج الأرض أو أنهِ صحتهم. آخر فريق يبقى هو الفائز.</p><p>انتبه للريح في أعلى الشاشة. وبعد الجولة العاشرة يبدأ المدّ بالارتفاع.</p><h3>الوضعان</h3><p><b class="tag a">كلاسيكي</b> 32 سلاحًا ومهارة من البداية، و10 تُفتح بعد جولة، و8 بعد 3 جولات. الصناديق تزيد ذخيرتك. طلقة واحدة في كل دور.</p><p><b class="tag b">سريع</b> كل الأسلحة بلا حد طوال 20 ثانية، مع مهلة قصيرة بين الطلقات. إذا تلقّيت ضررًا أو سقطت سقطة قوية انتهى دورك فورًا.</p><p>صندوق الوقت يزيد زمن الدور 20% ويهبط في الوضعين.</p><h3>النقاط</h3><p>النقاط: كل إقصاء +1، والفوز +3، والخسارة −2. والتعادل لا يضيف ولا ينقص. ترك المعركة قبل نهايتها لا يغيّر النقاط.</p><h3>أونلاين</h3><p>أنشئ غرفة وأرسل رمزها لأصدقائك، أو ادخل غرفة عامة. المضيف يختار القواعد والخريطة ويضيف البوتات. إذا خرج لاعب أكمل البوت مكانه.</p></section><section><h3>التحكم</h3><dl><dt>الأسهم أو A D</dt><dd>المشي</dd><dt>Enter</dt><dd>قفز للأمام</dd><dt>Backspace</dt><dd>شقلبة عالية للخلف</dd><dt>الفأرة أو ↑ ↓</dt><dd>التصويب</dd><dt>زر الفأرة أو المسافة</dt><dd>اضغط مطولًا للشحن ثم اترك للإطلاق</dd><dt>Tab أو زر الفأرة الأيمن</dt><dd>قائمة الأسلحة</dd><dt>1 إلى 5</dt><dd>مؤقت القنابل</dd><dt>Q E أو العجلة</dt><dd>تدوير الجسر</dd><dt>سحب بالزر الأيمن، والعجلة</dt><dd>تحريك الكاميرا والتقريب</dd><dt>المسافة أثناء هبوط الطرد</dt><dd>إسقاطه فورًا</dd><dt>المسافة أو النقر أثناء المشهد</dt><dd>تخطي المشهد السينمائي</dd><dt>T في الأونلاين</dt><dd>محادثة الغرفة</dd><dt>C</dt><dd>إعادة الكاميرا لليربوع</dd><dt>Esc</dt><dd>إيقاف مؤقت</dd></dl></section></div></div></section>
+
+<section id="s-settings" class="screen"><div class="panel wide"><header><button class="back" id="setBack">رجوع</button><h2>الإعدادات</h2></header><div class="body sets">
+  <section><h3><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9z"/></svg><span>اللغة</span></h3><div class="seg wideS" id="vLang"><button data-v="ar" lang="ar">العربية</button><button data-v="en" lang="en">English</button></div><p class="note">تتغير القوائم وأسماء الجنود فورًا.</p></section>
+  <section><h3><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>الجرافيك</span></h3><div class="set"><span>الجودة</span><div class="seg" id="vQual"><button data-v="low">منخفضة</button><button data-v="mid">متوسطة</button><button data-v="high">عالية</button></div></div><label class="set"><span>اهتزاز الكاميرا</span><input id="vShake" type="checkbox"></label><label class="set"><span>الدماء</span><input id="vBlood" type="checkbox"></label><label class="set"><span>عدّاد الإطارات</span><input id="vFps" type="checkbox"></label><label class="set"><span>ملء الشاشة</span><input id="vFull" type="checkbox"></label><p class="note">الجودة المنخفضة أسرع على الأجهزة الضعيفة. تكتمل الجودة الجديدة مع أول معركة بعدها.</p></section>
+  <section><h3><svg viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4.500V5L8 9.500zM16.500 9c1.700 1.600 1.700 4.400 0 6M19 6.500c3 3 3 8 0 11"/></svg><span>الصوت</span></h3><label class="set"><span>المؤثرات</span><input id="vSfx" type="range" min="0" max="100"><output id="oSfx"></output></label><label class="set"><span>الموسيقى</span><input id="vMus" type="range" min="0" max="100"><output id="oMus"></output></label><label class="set"><span>كتم الصوت كله</span><input id="vMute" type="checkbox"></label></section>
+</div></div></section>
+
+<section id="s-results" class="screen"><div class="panel mid"><header><h2 id="resTitle"></h2></header><div class="body res"><canvas id="resArt"></canvas><p id="mvp"></p><div id="xpBox" hidden></div><div class="tw"><table><thead><tr><th>الفريق</th><th>الضرر</th><th>الناجون</th><th>إقصاء</th><th>النتيجة</th><th>النقاط</th><th>المجموع</th><th>الترتيب</th></tr></thead><tbody id="resRows"></tbody></table></div></div><footer><button class="go" id="resMain">القائمة</button><button class="go" id="resTeams">تغيير الإعداد</button><button class="go hot" id="resAgain">معركة أخرى</button></footer></div></section>
+
+<div id="pause"><div class="panel"><header><h2>توقف مؤقت</h2></header><div class="body col"><button class="go hot" id="btnResume">متابعة</button><button class="go" id="btnSet">الإعدادات</button><button class="go" id="btnQuit">القائمة الرئيسية</button></div></div></div>
+<div id="load"><div class="lcard"><img id="loadP" alt=""><div><b id="loadT"></b><span id="loadM"></span><div id="loadBar"><i></i></div></div></div><p id="loadTip"></p></div>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="panel"><header><h2 id="dlgT"></h2></header><div class="body" id="dlgB"></div><footer id="dlgF"></footer></div></div><div id="toasts" role="status"></div><div id="fps" hidden></div><div id="splash"><canvas id="spC"></canvas><p id="bootT"></p></div>
+<script>
+// عنوان خادم الأونلاين. اكتبه هنا مرة واحدة قبل توزيع اللعبة، مثل: 'https://play.example.com'
+// اتركه فارغًا إذا كان اللاعبون يفتحون اللعبة من الخادم نفسه
+window.JERBOA_SERVER = '';
+</script>
+<script>/*JS*/</script>
+</body>
+</html>

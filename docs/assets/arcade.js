@@ -28,7 +28,7 @@
  const inlineRelease=Boolean(detail&&detail.tagName!=="DIALOG"&&releaseSlug);
  document.body.classList.toggle("entry-page",inlineRelease);
  const detailOpen=()=>Boolean(detail&&(inlineRelease?!detail.hidden:detail.open));
- const releaseLink=e=>e.slug==="pearl-tank"?"/games/pearl-tank/":e.slug==="hellraiser-revival-ar"?"/translations/hellraiser-revival-ar/":"/release/?slug="+encodeURIComponent(e.slug);
+ const releaseLink=e=>e.slug==="jerboa-mayhem"?"/games/jerboa-mayhem/":e.slug==="pearl-tank"?"/games/pearl-tank/":e.slug==="hellraiser-revival-ar"?"/translations/hellraiser-revival-ar/":"/release/?slug="+encodeURIComponent(e.slug);
  async function fetchRelease(url){if(!user||!approvedFile(url))throw Error("LOGIN");const {data,error}=await db.storage.from(bucket).download(url.slice(storageBase.length));if(error||!data)throw Error("DOWNLOAD");return data;}
  const sameDetail=(s,e)=>s===seq&&current?.id===e.id&&detailOpen();
  const format=n=>n===null||n===undefined?"—":Number(n).toLocaleString("ar");
@@ -41,6 +41,7 @@
  }
  function cover(e){
   if(e.cover_url){if(https(e.cover_url))return e.cover_url;}
+  if(e.slug==="jerboa-mayhem")return "/assets/jerboa-mayhem.jpg";
   if(e.slug==="hellraiser-revival-ar")return "/assets/hellraiser.jpg";
   if(e.browser_path==="play/pearl-tank/"||e.slug==="pearl-tank")return "/assets/pearl-tank.jpg";
   
@@ -49,7 +50,7 @@
  function card(e){
   const card=node("article",null,"card"), art=node("div",null,"card-art");
   const src=cover(e);if(src){const img=node("img");img.src=src;img.alt="";img.loading="lazy";const artLink=node("a");artLink.href=releaseLink(e);artLink.setAttribute("aria-label",e.title);artLink.append(img);art.append(artLink);}else{const a=node("a",e.kind==="game"?"✦":"✎","card-placeholder");a.href=releaseLink(e);a.setAttribute("aria-label",e.title);art.append(a);}
-  const body=node("div",null,"card-body"),badge=node("span",e.kind==="game"?"لعبة المتصفح":"تعريب عربي","card-badge");art.append(badge);
+  const body=node("div",null,"card-body"),badge=node("span",e.kind==="game"?(e.slug==="jerboa-mayhem"?"لعبة أونلاين":"لعبة المتصفح"):"تعريب عربي","card-badge");art.append(badge);
   const heading=node("h3",e.kind==="patch"&&e.game_title?e.game_title:e.title);const titleLink=node("a",heading.textContent);titleLink.href=releaseLink(e);heading.replaceChildren(titleLink);body.append(heading,node("p",e.description));
   const specs=node("div",null,"release-specs");
   const spec=(title,value)=>{const item=node("div",null,"release-spec");item.append(node("small",title),node("strong",value));return item;};
@@ -108,7 +109,7 @@
   if(!response.ok)throw new Error(payload.error||"TEMPORARY");
   return payload;
  }
- const saveKey="xmcgame-game-save:pearl-tank", pearl=e=>e?.browser_path==="play/pearl-tank/";
+ const saveKey="xmcgame-game-save:pearl-tank", pearl=e=>e?.browser_path==="play/pearl-tank/",jerboa=e=>e?.browser_path==="play/jerboa-mayhem/";
  function mountGame(e,url,ticket){
   const u=new URL(url,location.href),nonce=uuid();
   if(u.origin!==location.origin&&(!db||u.origin!==new URL(cfg.url).origin||!u.pathname.startsWith("/storage/v1/object/sign/xmcgame-releases/")))throw new Error("URL");
@@ -122,12 +123,12 @@
  }
  function play(e,url,ticket){if(played)return closeGame(false).then(()=>mountGame(e,url,ticket));mountGame(e,url,ticket);}
  function launchGame(e){
-  if(pearl(e)){play(e,"/play/pearl-tank/",null);return;}
+  if(pearl(e)||jerboa(e)){play(e,"/"+e.browser_path,null);return;}
   if(!inlineRelease||current?.id!==e.id)openEntry(e);enter(e);
  }
  async function closeGame(scroll=true){
   const p=played;if(!p)return;
-  if(pearl(p.entry)&&p.frame.contentWindow){await new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);resolve();};p.finishSave=done;timer=setTimeout(done,350);p.frame.contentWindow.postMessage({type:"xmcgame-save-request",nonce:p.nonce},"*");});}
+  if((pearl(p.entry)||jerboa(p.entry))&&p.frame.contentWindow){await new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);resolve();};p.finishSave=done;timer=setTimeout(done,jerboa(p.entry)?1200:350);p.frame.contentWindow.postMessage({type:jerboa(p.entry)?"xmcgame-jerboa-close":"xmcgame-save-request",nonce:p.nonce},"*");});}
   if(played!==p)return;played=null;$("player").replaceChildren();stage.hidden=true;stage.classList.remove("stage-expanded");if(document.fullscreenElement===stage)document.exitFullscreen?.().catch(()=>{});
   if(inlineRelease)$("entry-actions").hidden=false;else if(scroll)$("game-results").scrollIntoView?.({behavior:"smooth",block:"nearest"});
  }
@@ -138,6 +139,12 @@
  window.addEventListener("message",async event=>{
   const p=played,d=event.data;
   if(!p||event.source!==p.frame.contentWindow||event.origin!=="null"||!d||d.nonce!==p.nonce)return;
+  if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-auth-request"){
+   if(!user||recovering){p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"auth"},"*");openAuth("signin");return;}
+   try{const session=await db.auth.getSession();const access=session.data?.session?.access_token;if(!access)throw Error("auth");const res=await fetch(cfg.url+"/functions/v1/jerboa-online",{method:"POST",headers:{authorization:"Bearer "+access,apikey:cfg.publishableKey,"content-type":"application/json"},body:JSON.stringify({action:"session"})});if(!res.ok)throw Error("session");const data=await res.json();if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,token:data.token,me:data.me,cursor:data.cursor,room:data.room},"*");}catch{if(played===p)p.frame.contentWindow.postMessage({type:"xmcgame-jerboa-session",nonce:p.nonce,error:"session"},"*");}return;
+  }
+  if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-ready"){say(stageStatus,"جاهز للعب · سجّل الدخول للمباريات");return;}
+  if(jerboa(p.entry)&&d.type==="xmcgame-jerboa-closed"){p.finishSave?.();return;}
   if(pearl(p.entry)&&d.type==="xmcgame-storage-ready"){
    let data=null;try{data=localStorage.getItem(saveKey)||localStorage.getItem("pearl-tank-1");}catch{}
    if(data&&data.length>180000)data=null;p.frame.contentWindow.postMessage({type:"xmcgame-storage-state",nonce:p.nonce,data},"*");return;
@@ -151,7 +158,7 @@
   else try{await edge("played",{ticket:p.ticket});refreshMetrics(p.entry.id);}catch{p.recorded=false;}
  });
  function enter(e){
-  if(pearl(e)){play(e,"/play/pearl-tank/",null);return;}
+  if(pearl(e)||jerboa(e)){play(e,"/"+e.browser_path,null);return;}
   const s=seq, actions=$("entry-actions");
   if(e.id===builtIn&&!e.requires_ad){say(status,"هذا الإصدار غير متاح.");return;}
   if(!db){say(status,"خدمة الإعلانات والتنزيل غير متاحة بعد.");return;}
@@ -240,7 +247,7 @@
   if(e.kind==="patch"&&e.download_url&&approvedFile(e.download_url)){
    actions.append(btn("↓  تحميل التعريب",ev=>downloadRelease(e,ev.currentTarget),"accent"));
   }
-  if(pearl(e))actions.append(btn("▶  العب الآن",()=>launchGame(e),"accent"));
+  if(pearl(e)||jerboa(e))actions.append(btn("▶  العب الآن",()=>launchGame(e),"accent"));
   else if(e.kind==="game"||!e.download_url)actions.append(btn(e.kind==="game"?(e.requires_ad?"شاهد إعلانًا ثم العب":"ابدأ اللعب"):"شاهد إعلانًا للتنزيل",()=>enter(e),"accent"));
   if(inlineRelease)detail.hidden=false;else if(!detail.open)detail.showModal();
   loadComments();
@@ -325,11 +332,11 @@
   if(!adminPage)return;
   $("admin").hidden=!yes;$("admin-gate").hidden=yes;
   if(!yes){editor.hidden=true;$("moderation").replaceChildren();$("admin-entries").replaceChildren();$("admin-gate-message").textContent=user?"هذا الحساب لا يملك صلاحيات الإدارة.":"سجّل الدخول بحساب المدير للوصول إلى لوحة التحكم.";$("admin-login").hidden=Boolean(user);}
-  else loadAdmin();
+  else {loadAdmin();loadOnlineAdmin();}
  }
  async function sessionChanged(event,session){
   const attempt=++authSeq, prev=user?.id;user=session?.user?.is_anonymous?null:session?.user||null;
-  if(event==="PASSWORD_RECOVERY")recovering=true;if(event==="SIGNED_OUT")recovering=false;
+  if(event==="PASSWORD_RECOVERY")recovering=true;if(event==="SIGNED_OUT"){recovering=false;if(jerboa(played?.entry))closeGame(false);}
   $("account").textContent=user?"حسابي":"دخول / تسجيل";
   if(prev!==user?.id||!user||recovering)setAdmin(false);
   if(detailOpen())loadComments();
@@ -339,6 +346,15 @@
    if(attempt===authSeq&&!recovering)setAdmin(!error&&data?.user_id===user.id);
   }catch{if(attempt===authSeq)setAdmin(false);}
  }
+ async function loadOnlineAdmin(){
+  if(!admin||!adminPage||!$("online-admin-rooms"))return;
+  try{const [overview,management]=await Promise.all([db.rpc("xmcgame_jerboa_admin_overview"),db.rpc("xmcgame_jerboa_admin_players")]);const {data,error}=overview;if(error||management.error)throw error||management.error;const stats=$("online-admin-stats");stats.replaceChildren();for(const [label,value] of [["اللاعبون",data.players],["المتصلون الآن",data.online],["المباريات المكتملة",data.matches]]){const item=node("div",null,"release-spec");item.append(node("small",label),node("strong",format(value)));stats.append(item);}
+   const rooms=$("online-admin-rooms");rooms.replaceChildren();for(const r of data.rooms||[]){const row=node("div",null,"row");row.append(node("strong",r.code+" · "+r.players+" لاعبين · "+({lobby:"الردهة",load:"التحميل",play:"معركة"}[r.state]||r.state)));row.append(btn("إغلاق الغرفة",async()=>{if(!window.confirm("إغلاق الغرفة "+r.code+"؟"))return;const {error}=await db.rpc("xmcgame_jerboa_admin_close",{p_code:r.code});if(error)say($("online-admin-status"),"تعذّر إغلاق الغرفة.");else loadOnlineAdmin();},"danger"));rooms.append(row);}if(!data.rooms?.length)rooms.append(node("p","لا توجد غرف مفتوحة الآن."));
+   const players=$("online-admin-players"),reports=$("online-admin-reports");if(players){players.replaceChildren();for(const p of management.data?.players||[]){const row=node("div",null,"row");row.append(node("strong",p.name+" · المستوى "+format(p.level)+" · "+format(p.xp)+" XP"));row.append(node("p",p.banned?"محظور":p.online?"متصل":"غير متصل"));row.append(btn(p.banned?"إلغاء الحظر":"حظر اللاعب",async()=>{if(!p.banned&&!window.confirm("حظر اللاعب «"+p.name+"» من الأونلاين؟"))return;const {error}=await db.rpc("xmcgame_jerboa_admin_ban",{p_player:p.id,p_banned:!p.banned});if(error)say($("online-admin-status"),"تعذّر تعديل الحالة.");else loadOnlineAdmin();},p.banned?"":"danger"));players.append(row);}if(!management.data?.players?.length)players.append(node("p","لا يوجد لاعبون بعد."));}
+   if(reports){reports.replaceChildren();for(const r of management.data?.reports||[]){const row=node("div",null,"row");row.append(node("strong",r.reporter+" أبلغ عن "+r.subject+" · "+r.reason),node("p",r.detail||""));row.append(btn("تمت المراجعة",async()=>{const {error}=await db.rpc("xmcgame_jerboa_admin_review",{p_report:r.id});if(error)say($("online-admin-status"),"تعذّر مراجعة البلاغ.");else loadOnlineAdmin();}));reports.append(row);}if(!management.data?.reports?.length)reports.append(node("p","لا توجد بلاغات جديدة."));}say($("online-admin-status"),"");
+  }catch{say($("online-admin-status"),"تعذّر تحميل حالة الأونلاين.");}
+ }
+ $("online-admin-refresh")?.addEventListener("click",loadOnlineAdmin);
  async function loadAdmin(){
   if(!admin)return;const a=authSeq;
   try{
