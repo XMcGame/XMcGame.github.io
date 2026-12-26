@@ -283,12 +283,12 @@
    }
    let r;
    if((mode==="update"&&recovering&&user)||(mode==="change"&&user))r=await db.auth.updateUser({password});
-   else if(mode==="signin")r=await db.auth.signInWithPassword({email:identityEmail(identity),password});
+   else if(mode==="signin"){if(identity.toLowerCase()==="xmcgame"){const session=await memberRequest("owner_login","xmcgame",password);r=await db.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});}else r=await db.auth.signInWithPassword({email:identityEmail(identity),password});}
    if(r?.error)throw r.error;
    if(mode==="signin")auth.close();
    else if(mode==="change"){setMode("account");say($("auth-message"),"تم تحديث كلمة المرور.");}
    else if(mode==="update"){recovering=false;await db.auth.signOut();setMode("signin");say($("auth-message"),"تم حفظ كلمة المرور. سجّل الدخول من جديد.");}
-  }catch(err){const messages={USERNAME:"اختر اسم مستخدم صحيحًا من 3 إلى 24 حرفًا.",USERNAME_TAKEN:"اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.",REGISTER_FAILED:"تعذّر إنشاء الحساب. جرّب اسمًا مختلفًا.",RATE_LIMIT:"تم تجاوز حد المحاولات. حاول مرة أخرى لاحقًا.",RECOVERY:"اسم المستخدم أو رمز الاستعادة غير صحيح.",FIELDS:"تحقّق من اسم المستخدم وكلمة المرور التي يجب ألا تقل عن 12 حرفًا.",invalid_credentials:"اسم المستخدم أو كلمة المرور غير صحيح.",email_not_confirmed:"البريد الإلكتروني غير مؤكد."};say($("auth-message"),messages[err.code||err.message]||(mode==="signin"?"تعذّر تسجيل الدخول. تحقّق من اسم المستخدم أو البريد وكلمة المرور.":"تعذّر إكمال الطلب. حاول مرة أخرى لاحقًا."));}
+  }catch(err){const messages={USERNAME:"اختر اسم مستخدم صحيحًا من 3 إلى 24 حرفًا.",USERNAME_TAKEN:"اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.",REGISTER_FAILED:"تعذّر إنشاء الحساب. جرّب اسمًا مختلفًا.",RATE_LIMIT:"تم تجاوز حد المحاولات. حاول مرة أخرى لاحقًا.",RECOVERY:"اسم المستخدم أو رمز الاستعادة غير صحيح.",FIELDS:"تحقّق من اسم المستخدم وكلمة المرور التي يجب ألا تقل عن 12 حرفًا.",INVALID_LOGIN:"اسم المستخدم أو كلمة المرور غير صحيح.",invalid_credentials:"اسم المستخدم أو كلمة المرور غير صحيح.",email_not_confirmed:"البريد الإلكتروني غير مؤكد."};say($("auth-message"),messages[err.code||err.message]||(mode==="signin"?"تعذّر تسجيل الدخول. تحقّق من اسم المستخدم أو البريد وكلمة المرور.":"تعذّر إكمال الطلب. حاول مرة أخرى لاحقًا."));}
   finally{b.disabled=false;$("password").value="";}
  });
  function renderComment(c){

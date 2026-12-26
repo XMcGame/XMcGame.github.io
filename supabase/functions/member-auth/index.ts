@@ -12,9 +12,16 @@ Deno.serve(async req=>{
  try{
  const raw=await req.text();if(raw.length>3000)return json({error:"FIELDS"},400);
  const {action,username,password,recoveryCode}=JSON.parse(raw);
- if(!["register","recover"].includes(action)||typeof username!=="string"||!/^[a-z0-9][a-z0-9_]{2,23}$/.test(username)||typeof password!=="string"||password.length<12||password.length>128)return json({error:"FIELDS"},400);
+ if(!["register","recover","owner_login"].includes(action)||typeof username!=="string"||!/^[a-z0-9][a-z0-9_]{2,23}$/.test(username)||typeof password!=="string"||password.length<(action==="owner_login"?1:12)||password.length>128)return json({error:"FIELDS"},400);
+ if(username==="xmcgame"&&action!=="owner_login")return json({error:action==="register"?"USERNAME_TAKEN":"RECOVERY"},409);
+ if(action==="owner_login"&&username!=="xmcgame")return json({error:"INVALID_LOGIN"},401);
  const ip=(req.headers.get("cf-connecting-ip")||req.headers.get("x-real-ip")||req.headers.get("x-forwarded-for")||"unknown").split(",")[0].trim();
  if(!await rpc("xmcgame_member_rate",{p_key:await digest(ip),p_action:action}))return json({error:"RATE_LIMIT"},429);
+ if(action==="owner_login"){
+ const email=await rpc("xmcgame_owner_alias",{p_username:username});if(!email)return json({error:"INVALID_LOGIN"},401);
+ const r=await fetch(base+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:service,"content-type":"application/json"},body:JSON.stringify({email,password})});if(!r.ok)return json({error:"INVALID_LOGIN"},401);
+ const auth=await r.json();if(!auth.access_token||!auth.refresh_token)return json({error:"INVALID_LOGIN"},401);return json({access_token:auth.access_token,refresh_token:auth.refresh_token});
+ }
  const recovery=token(),newDigest=await digest(recovery);
  if(action==="register"){
  const email=username+"@members.xmcgame.github.io";
