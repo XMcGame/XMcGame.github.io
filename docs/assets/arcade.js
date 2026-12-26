@@ -121,12 +121,14 @@
   if(jerboa(e))u.searchParams.set("v","arena3");u.hash=new URLSearchParams({nonce}).toString();
   const frame=node("iframe");frame.title="العب "+e.title;frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("allowfullscreen","");frame.setAttribute("allow","fullscreen");frame.referrerPolicy="no-referrer";frame.setAttribute("fetchpriority","high");frame.src=u.href;
   $("stage-title").textContent=e.title;say(stageStatus,"جارٍ تشغيل اللعبة…");stage.hidden=false;
-  stage.classList.add("stage-expanded");
+
   const start = btn("بدء اللعب بملء الشاشة",()=>{start.remove();requestStage();frame.focus?.();},"arena-start");
   stage.querySelector(".arena-start")?.remove();
-  stage.append(start);
+
   frame.addEventListener("load",()=>{if(played?.frame===frame)say(stageStatus,pearl(e)?"يتم تجهيز الحوض…":"تم فتح اللعبة");});
-  $("player").replaceChildren(frame);played={frame,nonce,entry:e,ticket,recorded:false,finishSave:null};
+  const leave = btn("⤢",exitGameView,"game-exit");
+  leave.setAttribute("aria-label","الخروج من ملء الشاشة");
+  $("player").replaceChildren(frame,start,leave);played={frame,nonce,entry:e,ticket,recorded:false,finishSave:null};
   if(!inlineRelease&&detailOpen())closeDialog(detail);if(inlineRelease)$("entry-actions").hidden=true;else stage.scrollIntoView?.({behavior:"smooth",block:"start"});
  }
  function play(e,url,ticket){if(played)return closeGame(false).then(()=>mountGame(e,url,ticket));mountGame(e,url,ticket);}
@@ -137,17 +139,27 @@
  async function closeGame(scroll=true){
   const p=played;if(!p)return;
   if((pearl(p.entry)||jerboa(p.entry))&&p.frame.contentWindow){await new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);resolve();};p.finishSave=done;timer=setTimeout(done,jerboa(p.entry)?1200:350);p.frame.contentWindow.postMessage({type:jerboa(p.entry)?"xmcgame-jerboa-close":"xmcgame-save-request",nonce:p.nonce},"*");});}
-  if(played!==p)return;if(p.liveChannel)db.removeChannel(p.liveChannel);played=null;$("player").replaceChildren();stage.hidden=true;stage.classList.remove("stage-expanded");if(document.fullscreenElement===stage)document.exitFullscreen?.().catch(()=>{});
+  if(played!==p)return;if(p.liveChannel)db.removeChannel(p.liveChannel);exitGameView();played=null;$("player").replaceChildren();stage.hidden=true;
   if(inlineRelease)$("entry-actions").hidden=false;else if(scroll)$("game-results").scrollIntoView?.({behavior:"smooth",block:"nearest"});
  }
  $("stage-close")?.addEventListener("click",()=>closeGame());
- async function requestStage(){
-  if(!stage||stage.hidden||document.fullscreenElement===stage)return;
-  try{
-   if(stage.requestFullscreen)await stage.requestFullscreen();
-   else if(stage.webkitRequestFullscreen)stage.webkitRequestFullscreen();
-  }catch{stage.classList.add("stage-expanded");}
+ function exitGameView(){
+  const screen=$("player");
+  screen?.classList.remove("game-only");
+  if(document.fullscreenElement===screen)document.exitFullscreen?.().catch(()=>{});
+  else if(document.webkitFullscreenElement===screen)document.webkitExitFullscreen?.();
  }
+ async function requestStage(){
+  const screen=$("player"),game=played;
+  if(!game||!screen||stage.hidden)return;
+  try{
+   if(screen.requestFullscreen)await screen.requestFullscreen();
+   else if(screen.webkitRequestFullscreen)screen.webkitRequestFullscreen();
+   else screen.classList.add("game-only");
+  }catch{if(played===game)screen.classList.add("game-only");}
+  if(played===game)game.frame.focus?.();
+ }
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("player")?.classList.contains("game-only"))exitGameView();});
  $("stage-fullscreen")?.addEventListener("click",()=>{stage.querySelector(".arena-start")?.remove();requestStage();});
  window.addEventListener("message",async event=>{
   const p=played,d=event.data;

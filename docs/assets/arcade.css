@@ -63,3 +63,13 @@ body:has(.stage-expanded){overflow:hidden}
 #jerboa .row{background:#111f2f;padding:.7rem 1rem}
 #account-admin{margin-block:1rem}
 @media(max-width:600px){.stage-expanded .stage-title small{display:none}.stage-expanded .stage-title h3{max-width:30vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.admin-nav a{flex:auto;text-align:center}}
+
+#player{position:relative}
+#player .game-exit{display:none;position:absolute;z-index:10;bottom:max(6px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:0;min-height:34px;width:40px;background:#081322aa;color:white;font-size:20px}
+#player.game-only,#player:fullscreen{position:fixed;inset:0;z-index:100;width:100vw;height:100vh;height:100dvh;background:black;display:block}
+#player.game-only iframe,#player:fullscreen iframe{position:absolute;inset:0;width:100%!important;height:100%!important;min-height:0!important;border:0!important;margin:0!important}
+#player.game-only .game-exit,#player:fullscreen .game-exit{display:flex}
+#player:-webkit-full-screen{width:100%;height:100%;background:black}
+#player:-webkit-full-screen iframe{height:100%!important;width:100%!important}
+#player:-webkit-full-screen .game-exit{display:flex}
+body:has(#player.game-only){overflow:hidden}
