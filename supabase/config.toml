@@ -1,3 +1,6 @@
 project_id = "xmcgame"
 [functions.arcade]
 verify_jwt = false
+
+[functions.member-auth]
+verify_jwt = false

@@ -240,36 +240,55 @@
   loadComments();
   setTimeout(()=>{if(sameDetail(s,e)&&!document.hidden)observe(e,"view");},1000);
  }
+ const memberEmail=name=>name+"@members.xmcgame.github.io";
+ const usernamePattern=/^[a-z0-9][a-z0-9_]{2,23}$/;
+ const identityEmail=value=>value.includes("@")?value:memberEmail(value.toLowerCase());
+ const displayAccount=()=>user?.email?.endsWith("@members.xmcgame.github.io")?user.email.split("@")[0]:user?.email||"أنت مسجّل الدخول.";
  function openAuth(mode){setMode(mode);if(!auth.open)auth.showModal();}
  function setMode(mode){
   if(!cfg.registrationReady&&["signup","reset"].includes(mode))mode="signin";
   authMode=mode;const names={signin:"تسجيل الدخول",signup:"حساب جديد",reset:"استعادة كلمة المرور",update:"كلمة مرور جديدة",change:"تغيير كلمة المرور",account:"حسابي"};
-  $("auth-title").textContent=names[mode];$("auth-submit").textContent=mode==="reset"?"إرسال رابط الاستعادة":["update","change"].includes(mode)?"حفظ كلمة المرور":names[mode];
+  $("auth-title").textContent=names[mode];$("auth-submit").textContent=["reset","update","change"].includes(mode)?"حفظ كلمة المرور":names[mode];
   $("auth-tabs").hidden=!db||["update","change","account"].includes(mode);$("auth-form").hidden=!db||mode==="account";$("logout").hidden=mode!=="account";$("change-password").hidden=mode!=="account";
-  $("email-wrap").hidden=["update","change"].includes(mode);$("email").disabled=["update","change"].includes(mode);$("password-wrap").hidden=mode==="reset";$("password").disabled=mode==="reset";
-  $("password").minLength=["signup","update","change"].includes(mode)?12:0;$("password").autocomplete=["signup","update","change"].includes(mode)?"new-password":"current-password";$("password").value="";
+  const editing=["update","change"].includes(mode),member=["signup","reset"].includes(mode);
+  $("email-wrap").hidden=editing;$("email").disabled=editing;$("identity-label").textContent=member?"اسم المستخدم":"اسم المستخدم أو البريد الإلكتروني";
+  $("email").placeholder=member?"مثال: player_2026":"اسم المستخدم أو البريد الإلكتروني";
+  $("email").maxLength=member?24:254;$("email").value="";
+  $("recovery-wrap").hidden=mode!=="reset";$("recovery-code").disabled=mode!=="reset";$("recovery-code").required=mode==="reset";$("recovery-code").value="";
+  $("password-wrap").hidden=false;$("password").disabled=false;$("password-label").textContent=mode==="signin"?"كلمة المرور":"كلمة المرور الجديدة";
+  $("password").minLength=mode==="signin"?0:12;$("password").autocomplete=mode==="signin"?"current-password":"new-password";$("password").value="";
+  $("recovery-result").hidden=true;$("recovery-value").value="";
   for(const b of $("auth-tabs").querySelectorAll("button")){b.hidden=!cfg.registrationReady&&["signup","reset"].includes(b.dataset.auth);b.setAttribute("aria-pressed",String(b.dataset.auth===mode));}
-  say($("auth-message"),!db?"تسجيل الحسابات غير مفعّل بعد. اللعب المجاني لا يتطلب حسابًا.":mode==="account"?user?.email||"أنت مسجّل الدخول.":!cfg.registrationReady&&mode==="signin"?"التسجيل العام واستعادة كلمة المرور بانتظار تفعيل البريد.":"");
+  say($("auth-message"),!db?"تسجيل الحسابات غير متاح حاليًا.":mode==="account"?displayAccount():mode==="signup"?"اختر اسمًا بالإنجليزية من 3 إلى 24 حرفًا أو رقمًا، ويمكنك استخدام الشرطة السفلية. لا يلزم بريد إلكتروني.":mode==="reset"?"أدخل اسم المستخدم ورمز الاستعادة المحفوظ عند التسجيل. لحساب البريد الإداري، اطلب رابط تعيين كلمة مرور جديدًا.":"");
  }
+ function showRecovery(code){$("recovery-result").hidden=false;$("recovery-value").value=code;}
+ $("copy-recovery").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("recovery-value").value);$("copy-recovery").textContent="تم النسخ";}catch{$("recovery-value").select();say($("auth-message"),"انسخ رمز الاستعادة المحدد يدويًا.");}});
  $("account").addEventListener("click",()=>openAuth(recovering&&user?"update":user?"account":"signin"));
  for(const b of document.querySelectorAll("[data-auth]"))b.addEventListener("click",()=>setMode(b.dataset.auth));
  $("change-password").addEventListener("click",()=>setMode("change"));
  $("logout").addEventListener("click",async()=>{try{const {error}=await db.auth.signOut();if(error)throw error;auth.close();}catch{say($("auth-message"),"تعذّر تسجيل الخروج.");}});
+ async function memberRequest(action,username,password,recoveryCode){
+  if(!usernamePattern.test(username))throw Error("USERNAME");
+  const response=await fetch(cfg.url+"/functions/v1/member-auth",{method:"POST",headers:{"content-type":"application/json",apikey:cfg.publishableKey},body:JSON.stringify({action,username,password,recoveryCode})});
+  const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.error||"TEMPORARY");return result;
+ }
  $("auth-form").addEventListener("submit",async e=>{
   e.preventDefault();const b=$("auth-submit"),mode=authMode;if(!db||b.disabled)return;
-  b.disabled=true;const email=$("email").value.trim(),password=$("password").value;
+  b.disabled=true;const identity=$("email").value.trim(),password=$("password").value;
   try{
+   if(mode==="signup"||mode==="reset"){
+    const username=identity.toLowerCase();const result=await memberRequest(mode==="signup"?"register":"recover",username,password,$("recovery-code").value.trim().toLowerCase());
+    const login=await db.auth.signInWithPassword({email:memberEmail(username),password});if(login.error){showRecovery(result.recoveryCode);say($("auth-message"),"تم حفظ الحساب. احتفظ برمز الاستعادة ثم سجّل الدخول باسم المستخدم وكلمة المرور.");return;}
+    setMode("account");say($("auth-message"),mode==="signup"?"تم إنشاء حسابك وتسجيل الدخول بنجاح.":"تم تغيير كلمة المرور وتسجيل الدخول بنجاح.");showRecovery(result.recoveryCode);return;
+   }
    let r;
-   if(mode==="signup")r=await db.auth.signUp({email,password,options:{emailRedirectTo:website}});
-   else if(mode==="reset")r=await db.auth.resetPasswordForEmail(email,{redirectTo:website});
-   else if((mode==="update"&&recovering&&user)||(mode==="change"&&user))r=await db.auth.updateUser({password});
-   else if(mode==="signin")r=await db.auth.signInWithPassword({email,password});
+   if((mode==="update"&&recovering&&user)||(mode==="change"&&user))r=await db.auth.updateUser({password});
+   else if(mode==="signin")r=await db.auth.signInWithPassword({email:identityEmail(identity),password});
    if(r?.error)throw r.error;
    if(mode==="signin")auth.close();
    else if(mode==="change"){setMode("account");say($("auth-message"),"تم تحديث كلمة المرور.");}
    else if(mode==="update"){recovering=false;await db.auth.signOut();setMode("signin");say($("auth-message"),"تم حفظ كلمة المرور. سجّل الدخول من جديد.");}
-   else say($("auth-message"),"تحقّق من بريدك إذا كان الطلب متاحًا لهذا العنوان.");
-  }catch{say($("auth-message"),"تعذّر إكمال الطلب. تحقّق من البيانات وتأكيد البريد أو حاول لاحقًا.");}
+  }catch(err){const messages={USERNAME:"اختر اسم مستخدم صحيحًا من 3 إلى 24 حرفًا.",USERNAME_TAKEN:"اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.",REGISTER_FAILED:"تعذّر إنشاء الحساب. جرّب اسمًا مختلفًا.",RATE_LIMIT:"تم تجاوز حد المحاولات. حاول مرة أخرى لاحقًا.",RECOVERY:"اسم المستخدم أو رمز الاستعادة غير صحيح.",FIELDS:"تحقّق من اسم المستخدم وكلمة المرور التي يجب ألا تقل عن 12 حرفًا.",invalid_credentials:"اسم المستخدم أو كلمة المرور غير صحيح.",email_not_confirmed:"البريد الإلكتروني غير مؤكد."};say($("auth-message"),messages[err.code||err.message]||(mode==="signin"?"تعذّر تسجيل الدخول. تحقّق من اسم المستخدم أو البريد وكلمة المرور.":"تعذّر إكمال الطلب. حاول مرة أخرى لاحقًا."));}
   finally{b.disabled=false;$("password").value="";}
  });
  function renderComment(c){
