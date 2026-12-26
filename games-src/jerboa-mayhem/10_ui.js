@@ -103,9 +103,11 @@ const App = {
     // تخطي المشهد السينمائي. المقذوفات التي تُقاد أو تُفجَّر بالمسافة تبقى لها
     const busyShot = g => g.local && g.proj.some(p => p.own === g.act && (p.type === 'scarab' || p.type === 'triple' || p.steer)), skip = (g, ff) => { if (!g.cam.cine || busyShot(g) || !g.cam.skip()) return false; if (ff && !g.net && !(g.local && (g.phase === 'act' || g.phase === 'retreat'))) g.ff = 1; return true; }, MOVE = /^(Arrow|Key[ADWSJK]$|Enter|Backspace)/;
     addEventListener('keydown', e => {
-      const g = G(); if (!g || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (/^(Space|Arrow|Tab|Backspace|Enter)/.test(e.code)) e.preventDefault(); if (e.code === 'Escape') { if ($('#s-settings').classList.contains('on')) $('#s-settings').classList.remove('on'); else if ($('#wpanel').classList.contains('on')) HUD.panel(false); else this.pause(); return; } if (g.net && e.code === 'KeyT') { e.preventDefault(); return this.chatBox(true); } if (g.paused || g.over || e.repeat || $('#pause').classList.contains('on')) return; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      const g = G(); if (!g || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (/^(Space|Arrow|Tab|Backspace|Enter)/.test(e.code)) e.preventDefault(); if (e.code === 'Tab') { if(!e.repeat) showTeams(true); return; }
+      if (e.code === 'Escape' && !$('#teamBoard').hidden) { showTeams(false); return; }
+      if (e.code === 'Escape') { if ($('#s-settings').classList.contains('on')) $('#s-settings').classList.remove('on'); else if ($('#wpanel').classList.contains('on')) HUD.panel(false); else this.pause(); return; } if (g.net && e.code === 'KeyT') { e.preventDefault(); return this.chatBox(true); } if (g.paused || g.over || e.repeat || $('#pause').classList.contains('on')) return; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
       if (g.phase === 'ready' && g.local) { g.skip = true; g.spH = e.code === 'Space'; } if (e.code === 'Space') { if (skip(g, 1)) return; if (g.phase === 'event') { g.skip = true; return; } } else if (g.local && MOVE.test(e.code) && (g.phase === 'act' || g.phase === 'retreat')) skip(g);
-      g.keys[e.code] = 1; if (e.code === 'Tab' || e.code === 'KeyF') HUD.panel(); if (/^Digit[1-5]$/.test(e.code) && g.local) { g.qc.z = +e.code[5]; Snd.tick(); } if (e.code === 'KeyC') { g.cam.man = 0; g.cam.mz = 0; g.cam.fresh = .6; }
+      g.keys[e.code] = 1; if (e.code === 'KeyF') HUD.panel(); if (/^Digit[1-5]$/.test(e.code) && g.local) { g.qc.z = +e.code[5]; Snd.tick(); } if (e.code === 'KeyC') { g.cam.man = 0; g.cam.mz = 0; g.cam.fresh = .6; }
     });
     addEventListener('keyup', e => { const g = G(); if (g) g.keys[e.code] = 0; }); addEventListener('blur', () => { const g = G(); if (g) { g.keys = {}; g.mouse.down = false; } }); cv.addEventListener('contextmenu', e => e.preventDefault()); let pan = null;
     cv.addEventListener('pointerdown', e => { const g = mouse(e); if (!g || g.paused) return; try { cv.setPointerCapture(e.pointerId); } catch (_) { } HUD.panel(false); if (g.phase === 'ready' && g.local) g.skip = true; if (e.button === 0 && skip(g, 1)) { pan = null; return; } const tg = g.wpn && g.wpn.kind === 'target'; pan = { x: e.clientX, y: e.clientY, m: 0, b: e.button, on: e.button > 0 || (g.mouse.touch && (tg || !g.local || g.phase !== 'act')) }; g.mouse.moved = g.time; if (e.button === 0 && !g.mouse.touch) g.mouse.down = true; });
@@ -129,7 +131,42 @@ const App = {
     document.addEventListener('click', submitGameForm);
     document.addEventListener('keydown', submitGameForm);
     $('#btnDrop').onclick = () => { const g = G(); if (g) g.skip = true; }; $('#btnPause').onclick = () => this.pause(true); $('#btnResume').onclick = () => this.pause(false); $('#btnSet').onclick = () => { this.r_settings(); $('#s-settings').classList.add('on'); }; $('#btnQuit').onclick = () => { $('#pause').classList.remove('on'); if (Net.L) Net.leave(1); this.go('main'); }; $('#btnChat').onclick = () => this.chatBox($('#gchat').hidden); $('#gchat').onsubmit = e => { e.preventDefault(); const q=$('#gchat input'); if(q.value.trim() && Net.L && Net.st === 'on'){Net.talk(q.value); q.value=''; this.chatBox(false);} }; $('#gchat input').onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); this.chatBox(false); } }; $('#chatClose').onclick = () => this.chatBox(false); $('#resMain').onclick = () => { if (Net.L) Net.leave(1); this.go('main'); }; $('#resAgain').onclick = () => Net.L ? Net.back() : this.fight(); $('#btnWpn').onclick = () => HUD.panel(); $('#btnFuse').onclick = () => { const g = G(); if (g && g.local) g.qc.z = g.fuse % 5 + 1; };
-    $('#resTeams').onclick = () => this.go('lobby'); $('#btnFull').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => { }); } catch (e) { } };
+    $('#resTeams').onclick = () => this.go('lobby'); const teamButton = $('#btnFull'), board = $('#teamBoard');
+    teamButton.textContent = '☷';
+    teamButton.setAttribute('aria-label','قائمة الفرق · Tab');
+    let boardTimer;
+    function showTeams(open) {
+      clearInterval(boardTimer);
+      board.hidden = !open;
+      teamButton.setAttribute('aria-expanded',String(open));
+      if (!open) return;
+      function updateBoard() {
+        const game = G();
+        if (!game || game.over || App.screen !== 'game') return showTeams(false);
+        const online = !!game.net && Net.srv;
+        $('#teamBalance').textContent = online ? 'الخبرة XP' : 'رصيد الفريق';
+        const teams = [...game.teams].sort((a,b)=>b.kills-a.kills || b.dmg-a.dmg);
+        $('#teamRows').replaceChildren(...teams.map(team=>{
+          const row = document.createElement('tr');
+          const alive = game.alive(team).length;
+          const balance = online ? Net.peer(team.peer)?.p?.xp : Roster.get(team.rid)?.pts;
+          const values = [team.name,alive,team.heroes.length-alive,team.kills,team.kills*PTS.kill,balance ?? '—'];
+          for (const value of values) {
+            const cell = document.createElement('td');
+            cell.textContent = String(value);
+            row.append(cell);
+          }
+          row.firstChild.style.color = team.color;
+          return row;
+        }));
+      }
+      boardTimer = setInterval(updateBoard,350);
+      updateBoard();
+    }
+    teamButton.onclick = ()=>showTeams(board.hidden);
+    $('#boardClose').onclick = ()=>showTeams(false);
+    addEventListener('keyup',e=>{if(e.code==='Tab')showTeams(false);});
+    addEventListener('blur',()=>showTeams(false));
   },
   chatBox(on) { const f = $('#gchat'), i = $('input', f); if (on === !f.hidden) return; f.hidden = !on; if (on) { const g = this.game; if (g) { g.keys = {}; g.mouse.down = false; } i.focus(); } else i.blur(); },
   // شارة الاتصال، ومن ننتظره إذا توقفت الأوامر

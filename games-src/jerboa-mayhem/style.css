@@ -165,3 +165,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0;align-i
 
 #gchat:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;z-index:20;align-items:center;background:#382342;padding:8px;border:2px solid #20142a;border-radius:12px;width:min(540px,96vw)}#gchat button{min-height:46px;padding:5px 10px}#gchat input,#rmSay input{font-size:16px}#btnChat{min-width:44px;min-height:44px}.touch #gchat{bottom:max(12px,env(safe-area-inset-bottom))}.touch #gchat:focus-within{bottom:12px}.touch #rmChat{touch-action:pan-y}
 
+
+#teamBoard:not([hidden]){display:block;position:fixed;z-index:30;pointer-events:auto;touch-action:pan-x pan-y;top:50%;left:50%;transform:translate(-50%,-50%);width:min(760px,96vw);max-height:86vh;overflow:auto;background:#16152bf5;color:#fff;border:2px solid #ffc45a;border-radius:18px;box-shadow:0 12px 55px #000a;padding:12px}
+#teamBoard header{display:flex;align-items:center;justify-content:space-between;font-size:20px;color:#ffce70}
+#teamBoard table{width:100%;border-collapse:collapse;font:700 clamp(12px,2vw,16px) Cairo,sans-serif;text-align:center}
+#teamBoard th,#teamBoard td{padding:8px 4px;border-bottom:1px solid #ffffff25;text-align:center}
+#teamBoard td:first-child{overflow-wrap:anywhere;max-width:135px}
+#teamBoard th{color:#b7c7e5}#teamBoard button{min-height:42px}#topl #btnFull{font-size:26px}
