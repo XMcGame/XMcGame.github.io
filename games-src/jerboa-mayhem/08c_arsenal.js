@@ -67,7 +67,7 @@ function volley(g,h,w,power,a){
  const speed=LAUNCH*(.1+.9*power);
  spread.forEach((delta,i)=>{
   const c=Math.cos(a+delta),s=Math.sin(a+delta);
-  g.proj.push(mkProj(w.p,h.x+c*4,h.y-3+s*4,c*speed,s*speed,{own:h,i:0,fuse:ice?g.fuse+i*.4:null}));
+  g.proj.push(mkProj(w.p,h.x+c*4,h.y-3+s*4,c*speed,s*speed,{own:h,i:0,skin:w.id==='twin'?2:ice?3:4,fuse:ice?g.fuse+i*.4:null}));
  });
  g.spend();g.snd('launch');h.rig.play('throw',.5);g.endAttack(4);
 }
@@ -78,7 +78,7 @@ function closeStrike(g,h,w){
  for(const q of g.heroes)if(q!==h&&q.alive&&Math.hypot(q.x-x,q.y-y)<(ram?38:29)){
   g.damage(q,ram?26:36,h);g.launch(q,h.dir*(ram?520:150),ram?-170:-620);g.hitFx(q.x,q.y);
  }
- g.endAttack();
+ g.endAttack();g.stow(h,w,.6);
 }
 function teamAid(g,h,w){
  g.spend();g.snd('heal');
@@ -91,13 +91,13 @@ function teamAid(g,h,w){
 }
 function skyDrop(g,h,w,x,y){
  g.spend();const drill=w.id==='skydrill';
- for(const dx of drill?[0]:[-96,-48,0,48,96])g.proj.push(mkProj(drill?'driller':'bomb',clamp(x+dx,12,W-12),1,0,drill?640:380,{own:h,i:0}));
- g.snd('launch');g.endAttack(4);g.cam.shot(w,h,{x,y});
+ for(const dx of drill?[0]:[-96,-48,0,48,96])g.proj.push(mkProj(drill?'driller':'bomb',clamp(x+dx,12,W-12),1,0,drill?640:380,{own:h,i:0,skin:drill?6:5}));
+ g.snd('launch');g.endAttack(4);g.stow(h,w,.75);g.cam.shot(w,h,{x,y});
 }
 const FIRE = {
   twin:volley,scatter:volley,frostpair:volley,ram:closeStrike,upper:closeStrike,rescue:teamAid,guard:teamAid,
-  fan(g,h,w,p,a){g.spend();for(let i=-2;i<=2;i++)g.bullet(h,a+i*.066,10,7,470,.28);h.rig.kick(1);g.snd('gun');g.endAttack()},
-  breach(g,h,w,p,a){g.spend();g.bullet(h,a,32,36,1750,1);h.rig.kick(1.4);g.snd('rail');g.endAttack()},
+  fan(g,h,w,p,a){g.spend();for(let i=-2;i<=2;i++)g.bullet(h,a+i*.066,10,7,470,.28);h.rig.kick(1);g.snd('gun');g.endAttack();g.stow(h,w,.62)},
+  breach(g,h,w,p,a){g.spend();g.bullet(h,a,32,36,1750,1);h.rig.kick(1.4);g.snd('rail');g.endAttack();g.stow(h,w,.8)},
   guided(g, h, w, pw, a, c, s) { g.spend(); const m = g.muzzle(h, 26), p = mkProj('guided', h.x + c * 14, h.y - 3 + s * 14, c * 240, s * 240, { own: h, steer: 1, fuse: null }); if (!g.human && g.C.t) { p.tx = g.C.t[0]; p.ty = g.C.t[1]; } g.proj.push(p); g.puff(m[0], m[1], 6, a); g.snd('launch'); g.endAttack(8.5); g.stow(h, w, 1); },
   bow(g, h, w, pw, a, c, s) { if (!g.shots) { g.spend(); g.shots = 2; } const v = LAUNCH * 1.15 * (.14 + .86 * pw); g.proj.push(mkProj('arrow', h.x + c * 10, h.y - 4 + s * 10, c * v, s * v, { own: h, rot: a })); g.snd('twang'); h.rig.kick(.5); if (--g.shots <= 0) { g.endAttack(3.4); g.stow(h, w, .8); } },
   laser(g, h, w, pw, a, c, s) {

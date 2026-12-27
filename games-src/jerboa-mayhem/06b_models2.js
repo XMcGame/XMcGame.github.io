@@ -98,6 +98,108 @@ Object.assign(HOLDW, { lantern: ['throw', [0, 2, 0], null, .8], carpet: ['front'
 Object.assign(MZ, { triple: 22, guided: 22, laser: 32, flamer: 28 });
 for(const w of WEAPONS)if(w.model){
  HOLDW[w.id]=HOLDW[w.model]; MZ[w.id]=MZ[w.model];
- MODELS[w.id]=MODELS[w.model]||MODELS[MALIAS[w.model]];
+
 }
+// Twelve purpose-built meshes. Joint 0 is the grip, 1–3 are moving assemblies.
+function workshop(g,paint,light){
+ const shell=en(paint,{ro:.24,id:3}),rim=MT.steel,core=mt(light,'none',{em:1.2,ro:.12}),dark=MT.gun,gold=MT.gold;
+ const part=(mesh,m,x,y,z,b=0,a=0)=>g.k(mesh,m,{p:[x,y,z],b,r:[0,0,a]});
+ const box=(m,x,y,z,w,h,d,b=0,a=0)=>part(K.box(w,h,d,Math.min(.85,w*.22,h*.22,d*.22)),m,x,y,z,b,a);
+ const ball=(m,x,y,z,r,b=0)=>part(K.ball(r,16),m,x,y,z,b);
+ const ring=(m,x,y,z,r,b=0,axis=0)=>g.k(K.ring(r,.55,28,8),m,{p:[x,y,z],b,r:[axis===2?HP:0,0,axis===0?HP:0]});
+ const tube=(m,x,y,z,l,r,b=0)=>part(K.turn([[-l/2,0],[-l/2,r*.85],[-l/2+.5,r],[l/2-.5,r],[l/2,r*.86],[l/2,0]],24),m,x,y,z,b);
+ const barrel=(x,y,z,l,r,b=0)=>{
+  tube(dark,x,y,z,l,r,b);tube(shell,x-l*.12,y,z,l*.52,r+.38,b);
+  ring(rim,x+l*.39,y,z,r,b);ring(core,x+l*.46,y,z,r*.89,b);
+  tube(MT.black,x+l*.5+.06,y,z,.12,r*.75,b);
+ };
+ const handle=()=>{gripK(g,-3,-1);box(dark,-4,0,0,17,6,6);box(shell,-6,1,0,11,6,6.8);for(const side of [-1,1])for(const x of [-10,-6,-2])ball(gold,x,1,side*3.4,.55)};
+ return {shell,rim,core,dark,gold,box,ball,ring,tube,barrel,handle}
+}
+Object.assign(MODELS,{
+ swift(g){
+  const {handle,barrel,ring,box,core,rim}=workshop(g,'#027c90','#46ffea');handle();barrel(2,2,0,37,3.7);
+  for(let j=0;j<4;j++){const a=j*HP;box(rim,-13,2+Math.cos(a)*5,Math.sin(a)*5,11,1.6,1.6,1);box(core,-16,2+Math.cos(a)*5,Math.sin(a)*5,5,1,1,1)}
+  for(let x of [5,9,13])ring(core,x,2,0,4.5,2);
+ },
+ twin(g){
+  const {handle,barrel,box,gold,core}=workshop(g,'#a53930','#ffd358');handle();
+  for(const s of [-1,1]){barrel(6,2+s*3.6,0,25,2.8,s<0?1:2);box(gold,-6,2+s*3.6,0,4,5,7)}
+  box(core,-6,2,0,2,5,8);
+ },
+ fan(g){
+  const {handle,barrel,box,gold}=workshop(g,'#c47416','#fff07b');handle();box(gold,3,1,0,5,9,8);
+  for(let j=-2;j<=2;j++)barrel(13-Math.abs(j),1+j*3,0,19,1.15,j<0?1:j>0?2:0);
+ },
+ breach(g){
+  const {handle,tube,ring,box,rim,core,shell}=workshop(g,'#493888','#ad8dff');handle();tube(rim,13,1,0,42,2,1);
+  for(let y of [-3,5]){box(shell,15,y,0,36,3,4,1);box(core,18,y,0,25,1,4.2,1)}
+  for(let x=8;x<27;x+=5)ring(core,x,1,0,4.9,2);
+  tube(rim,0,7,0,12,1.7);ring(core,5,7,0,1.7);
+ },
+ frostpair(g){
+  const {ball,ring,core,shell,rim,box}=workshop(g,'#308ada','#aaffff');
+  for(const s of [-1,1]){const b=s<0?1:2;ball(shell,s*4,0,0,3.9,b);ring(core,s*4,0,0,4,b,1);for(let a=0;a<6;a++)box(core,s*4,0,0,1,10,1,b,a*TAU/6)}
+  ring(rim,0,5,0,2,0,2);
+ },
+ scatter(g){
+  const {ball,ring,box,core,gold,shell}=workshop(g,'#705020','#caff4d');ball(shell,0,0,0,5.6);ring(gold,0,0,0,6,1,1);
+  for(let j=0;j<6;j++){const a=j*TAU/6;ball(core,6*Math.cos(a),0,6*Math.sin(a),1.65,1)}
+  box(gold,0,5,0,4,3,4);ring(core,1,8,0,2,2,2);
+ },
+ skyline(g){
+  const {box,ring,ball,dark,shell,core,gold}=workshop(g,'#245db5','#8eefff');box(dark,0,0,0,16,6,9);box(shell,0,-3,0,17,2,10);
+  for(let x=-6;x<=6;x+=3)ball(core,x,0,4.5,.85);
+  ring(gold,0,5,0,5,1,2);box(core,0,5,0,10,1,1,1);box(core,0,5,0,1,10,1,1);ball(core,0,5,0,1.8,2);
+ },
+ skydrill(g){
+  const {tube,ring,box,core,gold,dark}=workshop(g,'#ed7c26','#ff8a2e');tube(dark,-4,0,0,11,5);ring(gold,-7,0,0,5);
+  for(let j=0;j<8;j++){const r=5-j*.55;tube(j%2?gold:core,2+j*1.45,0,0,1.65,r,1);box(dark,2+j*1.45,r*Math.cos(j),r*Math.sin(j),1.3,1.4,1.4,1)}
+ },
+ ram(g){
+  const {tube,ring,box,shell,rim,core}=workshop(g,'#9b3120','#ff673d');tube(rim,0,0,0,24,1.7);
+  box(shell,11,0,0,10,16,10);for(let y of [-5,0,5]){tube(rim,17,y,0,6,2.4,1);ring(core,18,y,0,2.5,1)}
+  box(rim,-9,0,0,5,6,5);
+ },
+ upper(g){
+  const {tube,ball,box,shell,core,gold}=workshop(g,'#b92d67','#ff98c1');tube(gold,-5,0,0,8,5.5);
+  box(shell,3,0,0,11,12,10,1);for(let i=-1;i<=1;i++){ball(shell,8,i*3.7,0,3.3,1);box(core,10,i*3.7,0,1,1.8,5,1)}
+  ball(gold,3,-4,4,3,1);
+ },
+ rescue(g){
+  const {box,ring,core,rim,shell}=workshop(g,'#098470','#90ffb9');box(shell,0,0,0,14,12,8);box(rim,0,0,0,15,2,9);
+  for(let z of [-4.6,4.6]){box(core,0,0,z,8,2,.8,1);box(core,0,0,z,2,8,.8,1)}
+  ring(core,0,7,0,6,2,1);ring(rim,0,5,0,4,0,2);
+ },
+ guard(g){
+  const {ball,ring,box,gold,shell,core}=workshop(g,'#293578','#84bbff');ball(shell,0,0,0,5);ring(gold,0,0,0,7,1,2);ring(core,0,0,0,8,2,0);
+  for(let j=0;j<6;j++){const a=j*TAU/6;box(core,Math.cos(a)*8,Math.sin(a)*8,0,2,5,2,1,a)}
+ }
+});
+const slideJoint=(x,y=0)=>new THREE.Matrix4().makeTranslation(x,y,0);
+Object.assign(ANIM,{
+ swift:(i,t)=>i===1?spinM(0,5*t,[0,2,0]):slideJoint(1.6*Math.sin(t*5)),
+ twin:(i,t)=>slideJoint((i===1?1:-1)*1.5*Math.sin(t*4)),
+ fan:(i,t)=>spinM(2,(i===1?-1:1)*(.08+.045*Math.sin(3*t)),[3,1,0]),
+ breach:(i,t,r)=>slideJoint(i===1?-Math.min(4,Math.abs(r?.kv||0)*.016):2*Math.cos(6*t)),
+ frostpair:(i,t)=>spinM(2,(i===1?1:-1)*1.8*t,[i===1?-4:4,0,0]),
+ scatter:(i,t)=>i===1?spinM(1,t*2):spinM(2,.35*Math.sin(4*t),[0,6,0]),
+ skyline:(i,t)=>i===1?spinM(1,t*2.4,[0,5,0]):slideJoint(0,1.7*Math.sin(5*t)),
+ skydrill:(i,t)=>spinM(0,t*11).multiply(slideJoint(.65*Math.sin(t*6))),
+ ram:(i,t)=>slideJoint(3*Math.pow(Math.max(0,Math.sin(t*4)),5)),
+ upper:(i,t)=>spinM(2,.18+.18*Math.sin(4*t),[-2,0,0]),
+ rescue:(i,t)=>i===1?new THREE.Matrix4().makeScale(1+.13*Math.sin(5*t),1+.13*Math.sin(5*t),1):slideJoint(0,2+2*Math.sin(3*t)),
+ guard:(i,t)=>spinM(i===1?2:1,(i===1?1:-1)*t*1.6)
+});
+Object.assign(MODELS,{
+ p_swift(g){missile(g,11,2.5,en('#037d91'),en('#befff6'),MT.gold)},
+ p_twin(g){missile(g,7,3.5,en('#bd3830'),MT.gold,MT.steel)},
+ p_drop(g){missile(g,8,3.3,en('#3657aa'),en('#e8f6ff'),MT.gun)},
+ p_icecore(g){const {ball,ring,shell,core}=workshop(g,'#337fdc','#aaffff');ball(shell,0,0,0,5.6);ring(core,0,0,0,6,1,2);ring(core,0,0,0,6,1,0)},
+ p_pod(g){const {ball,ring,gold,core}=workshop(g,'#867521','#bcff23');ball(core,0,0,0,3.4);ring(gold,0,0,0,3.6,1,1)}
+});
+ANIM.p_icecore=(i,t)=>spinM(1,t*5);
+ANIM.p_pod=(i,t)=>spinM(2,t*7);
+Object.assign(MZ,{swift:21,twin:19,fan:22,breach:34});
+
 WEAPONS.forEach(w => { const q = HOLDW[w.id]; w.mz = MZ[w.id]; w.hold = q[0]; w.g = q[1]; w.lh = q[2]; w.hs = q[3] || 1; });
