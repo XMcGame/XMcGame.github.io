@@ -39,23 +39,31 @@ if (!IN_WORKER) (async () => {
   }catch(err){console.error(err)}
   finally{pumping=false}
   window.JERBOA = { App, R, WEAPONS, COSTUMES, THEMES, HUD, WPN, miss: () => MISS || (MISS = new Set()), Settings, _t, icon, Forge, Roster, GRAVES, Snap, studio, Game, genMap, Rig, THREE, actorLight, PROPS, drawFar, makeProp, heroView, Snd, STYLES, Aim, PT, get Net() { return Net; }, Srv };
-  const fps = document.getElementById('fps'); fps.hidden = !Settings.fps; let last = performance.now(), avg = .016, cool = R.mobile ? 1 : 5, fN = 0, fT = 0; // دقة ديناميكية: تنخفض تلقائيًا إن بطؤ الجهاز
+  const fps = document.getElementById('fps'); fps.hidden = !Settings.fps; let last = performance.now(),  cool = .55, fN = 0, fT = 0; // دقة ديناميكية: تنخفض تلقائيًا إن بطؤ الجهاز
   // Measure sustained gameplay load only. Restore quality slowly after recovery.
-  let slow=0,fast=0,retry=8;
+  // Adjust only the world buffer. Ignore loading, isolated stalls and hidden tabs.
+  const scales=[1,.92,.81,.71,.62,.54,.47,.40];
+  let elapsed=0,count=0,late=0,stable=0,retry=9,lastGain=-Infinity;
   function frameBudget(dt){
-    if(document.hidden||App.loading||mapJobs||!App.game){slow=fast=0;avg=.016;cool=1;return}
-    avg+=(dt-avg)*.08;
+    if(document.hidden||App.loading||mapJobs||!App.game||dt<=0){
+      elapsed=count=late=stable=0;cool=.55;return;
+    }
     if((cool-=dt)>0)return;
-    slow=avg>.0188?slow+dt:0;
-    fast=avg<.018?fast+dt:0;
-    const prev=R.pressure;
-    if(slow>(avg > .03 ? .36 : .85))R.pressure=Math.min(3,prev+1);
-    else if(fast>retry)R.pressure=Math.max(0,prev-1);
+    elapsed+=dt;count++;if(dt>.021)late++;
+    if(elapsed<.48||count<5)return;
+    const mean=elapsed/count,prev=R.pressure;
+    if(mean>.0184 && late>=Math.max(3,count*.16)){
+      const step=mean>.037?3:mean>.025?2:1;
+      R.pressure=Math.min(scales.length-1,prev+step);
+      if(R.pressure>prev&&performance.now()-lastGain<4500)retry=Math.min(120,retry*2);
+      stable=0;
+    }else if(mean<.0176&&late<=1&&prev>0){
+      stable+=elapsed;
+      if(stable>retry){R.pressure--;lastGain=performance.now();stable=0}
+    }else stable=0;
+    elapsed=count=late=0;
     if(prev!==R.pressure){
-      if(R.pressure>prev&&R.lastGain!=null&&R.t-R.lastGain<5)retry=Math.min(90,retry*2);
-      if(R.pressure<prev)R.lastGain=R.t;
-      R.dyn=(R.mobile?[1,.93,.84,.75]:[1,1,.93,.85])[R.pressure];
-      R.resize();slow=fast=0;cool=1.2;avg=.017;
+      R.dyn=scales[R.pressure];R.resize();cool=.35;
     }
   }
   const loop = n => { const dt = Math.min(.1, (n - last) / 1000); fT += (n - last) / 1000; last = n; if (++fN && fT > .5) { if (!fps.hidden) fps.textContent = Math.round(fN / fT) + ' FPS'; fN = fT = 0; } if (!window.__stop) { App.frame(dt); frameBudget(dt); } requestAnimationFrame(loop); }; requestAnimationFrame(loop); document.addEventListener('visibilitychange', () => { if (document.hidden) App.pause(true); const c = Snd.ctx; if (c) document.hidden ? c.suspend() : c.resume(); });
