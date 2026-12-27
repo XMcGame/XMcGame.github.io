@@ -118,7 +118,7 @@
   const u=new URL(url,location.href),nonce=uuid();
   if(u.origin!==location.origin&&(!db||u.origin!==new URL(cfg.url).origin||!u.pathname.startsWith("/storage/v1/object/sign/xmcgame-releases/")))throw new Error("URL");
   if(u.origin===location.origin&&!u.pathname.startsWith("/play/"))throw new Error("URL");
-  if(jerboa(e))u.searchParams.set("v","arena14");u.hash=new URLSearchParams({nonce}).toString();
+  if(jerboa(e))u.searchParams.set("v","arena15");u.hash=new URLSearchParams({nonce}).toString();
   const frame=node("iframe");frame.title="العب "+e.title;frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("allowfullscreen","");frame.setAttribute("allow","fullscreen");frame.referrerPolicy="no-referrer";frame.setAttribute("fetchpriority","high");frame.src=u.href;
   $("stage-title").textContent=e.title;say(stageStatus,"جارٍ تشغيل اللعبة…");stage.hidden=false;
 

@@ -50,16 +50,18 @@ if (!IN_WORKER) (async () => {
     }
     if((cool-=dt)>0)return;
     elapsed+=dt;count++;if(dt>.021)late++;
-    if(elapsed<.48||count<5)return;
+    if(elapsed<(R.mobile?.34:.48)||count<5)return;
     const mean=elapsed/count,prev=R.pressure;
     if(mean>.0184 && late>=Math.max(3,count*.16)){
       const step=mean>.037?3:mean>.025?2:1;
-      R.pressure=Math.min(scales.length-1,prev+step);
+      // Avoid sacrificing legibility for CPU-bound frames on small screens.
+      const cap=R.mobile?(Settings.quality==='mid'?3:4):scales.length-1;
+      R.pressure=Math.min(cap,prev+step);
       if(R.pressure>prev&&performance.now()-lastGain<4500)retry=Math.min(120,retry*2);
       stable=0;
     }else if(mean<.0176&&late<=1&&prev>0){
       stable+=elapsed;
-      if(stable>retry){R.pressure--;lastGain=performance.now();stable=0}
+      if(stable>retry*(R.mobile?2:1)){R.pressure--;lastGain=performance.now();stable=0}
     }else stable=0;
     elapsed=count=late=0;
     if(prev!==R.pressure){
