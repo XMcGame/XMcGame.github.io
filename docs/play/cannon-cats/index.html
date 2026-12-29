@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" data-cannon-cats>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0c2747">
+  <meta name="description" content="Play Cannon Cats in your browser. Join a crew, battle friends online and build your own islands.">
+  <title>Cannon Cats</title>
+  <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+  <style>
+    :root {color-scheme:dark; font-family:system-ui,Arial,sans-serif; background:#10243e; color:#fff6d8}
+    * {box-sizing:border-box}
+    body {margin:0; overflow:hidden; width:100%; height:100vh; height:100dvh; overscroll-behavior:none}
+    canvas {display:block; background:#10243e; touch-action:none; outline:none}
+    #launch {position:fixed; inset:0; overflow:hidden; background:linear-gradient(#1078c7,#76d5f1 61%,#e8ffef 79%,#1eafc6 79%,#086e9c 86%,#044e7c); isolation:isolate; display:flex; align-items:center; justify-content:center; padding:calc(5px + env(safe-area-inset-top)) 16px calc(5px + env(safe-area-inset-bottom)); transition:opacity .24s ease-out}
+    #launch.away {opacity:0; pointer-events:none}
+    #launch::before {content:""; position:absolute; z-index:-3; width:155vmax; height:155vmax; background:repeating-conic-gradient(#d7fcff26 0 7deg,transparent 7deg 20deg); mask-image:radial-gradient(#000 0%,transparent 44%)}
+    #launch::after {content:""; position:absolute; inset:0; z-index:-2; background:radial-gradient(ellipse at 50% 66%,#f9ffd391,transparent 52%),linear-gradient(180deg,#03469352,transparent 20%)}
+    .horizon {position:absolute; width:100%; height:100%; inset:0; z-index:-1}
+    .boat {transform-origin:1215px 605px; animation:rock 4s ease-in-out infinite alternate}
+    .water {animation:ripple 9s linear infinite}
+    .glint {animation:glint 2.2s ease-in-out infinite alternate}
+    @keyframes rock {from {transform:translateY(3px) rotate(-1.8deg)} to {transform:translateY(-4px) rotate(1.8deg)}}
+    @keyframes ripple {to {transform:translateX(-160px)}}
+    @keyframes glint {to {opacity:.35}}
+    .panel {position:relative; display:flex; align-items:center; flex-direction:column; text-align:center; width:min(92vw,425px); margin-top:4vmin; padding:clamp(35px,8vmin,66px) 24px 25px; border-radius:32px; background:linear-gradient(145deg,#20496d,#0e283f); box-shadow:0 -2px 0 #fae6b1,0 0 0 4px #b26a33,0 0 0 7px #372038,0 12px 0 6px #101d35,0 25px 40px #0726434d,inset 0 0 0 3px #ffd370,inset 0 0 0 8px #14304e,inset 0 0 0 10px #31668b}
+    .crest {position:absolute; display:grid; place-items:center; top:0; transform:translateY(-60%); width:clamp(60px,14vmin,120px); aspect-ratio:1; background:linear-gradient(#8feaff,#0d97aa); border:4px solid #10243d; border-radius:50%; box-shadow:0 0 0 5px #ffcb57,0 0 0 8px #2c1c32,0 6px 0 7px #b36e35}
+    .crest img {display:block; width:106%; height:106%; transform:rotate(-8deg)}
+    h1 {direction:ltr; padding:0; line-height:.89; margin:0; font-family:Impact,"Arial Black",system-ui,sans-serif; font-size:clamp(31px,min(10vw,7vmin),60px); font-weight:1000; letter-spacing:-.045em; color:#fff7d8; transform:rotate(-3deg); -webkit-text-stroke:5px #16182e; paint-order:stroke fill; text-shadow:0 4px #bd6e31,0 6px #17182b}
+    h1 span {display:block; font-size:1.21em; color:#ffcf41; text-shadow:0 4px #d85328,0 7px #191a2d; margin-top:4px}
+    h1 span::before,h1 span::after {content:"✦"; color:#ffefab; font-size:.38em; vertical-align:middle; margin:0 .62em; text-shadow:none}
+    .controls {width:100%; display:grid; justify-items:center; align-items:center; margin-top:clamp(14px,3vmin,25px); gap:11px}
+    #status {font-size:clamp(14px,2.3vmin,18px); font-weight:700; line-height:1.3; color:#e0f4ff}
+    .meter {height:17px; border:3px solid #070e29; background:#071c30; width:84%; border-radius:20px; box-shadow:0 1px 0 #54758a; overflow:hidden}
+    #fill {display:block; width:100%; height:100%; background:repeating-linear-gradient(120deg,#ffcd40 0 12px,#ffb324 12px 24px); box-shadow:inset 0 3px #ffec8b; transform-origin:left center; transform:scaleX(.02); transition:transform .18s linear}
+    #go {appearance:none; cursor:pointer; color:#17213d; border-radius:15px; background:linear-gradient(#ffda67,#ffb01e); padding:7px 25px; min-width:69%; font:900 clamp(20px,3vmin,28px)/1.2 system-ui,sans-serif; box-shadow:0 4px #a74622,0 6px 0 1px #0c112b,inset 0 2px #ffefae; border:3px solid #11132b; touch-action:manipulation}
+    #go:hover {filter:brightness(1.09)}
+    #go:active {transform:translateY(3px)}
+    #go:focus-visible {outline:3px solid #81f8ff; outline-offset:5px}
+    #options {gap:6px; cursor:pointer; font-weight:650; font-size:14px; padding:5px 0 0}
+    #options:not([hidden]) {display:flex; align-items:center}
+    input {width:17px; height:17px; accent-color:#ffc12e}
+    #rotate {display:none; position:fixed; top:max(6vh,env(safe-area-inset-top)); text-align:center; width:100%; pointer-events:none; font-weight:700; color:#b8dce9; font-size:14px; padding:0 16px}
+    @media(orientation:portrait) and (pointer:coarse){body.playing #rotate{display:block}}
+    @media(max-height:460px){
+      .panel {width:min(82vw,365px); flex-direction:row; flex-wrap:wrap; padding:16px 24px; margin-top:0; justify-content:center}
+      .crest {position:relative; transform:none; width:60px; margin-inline-end:22px}
+      h1 {font-size:31px}
+      .controls {gap:6px; margin-top:12px}
+      #go {font-size:20px; padding:5px 14px}
+    }
+    @media(max-height:245px){.crest,h1{display:none}.controls{margin-top:0}}
+    @media(prefers-reduced-motion:reduce){*,::before{animation:none!important; transition:none!important}}
+  </style>
+</head>
+<body>
+  <canvas id="canvas" tabindex="0" aria-label="Cannon Cats"></canvas>
+  <div id="rotate">Rotate your phone for a wider view</div>
+  <div id="launch">
+    <svg class="horizon" viewBox="0 0 1600 800" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#fffef3"/><stop offset="1" stop-color="#caeeff"/></linearGradient>
+        <pattern id="surf" width="160" height="54" patternUnits="userSpaceOnUse"><path d="M2 8h49m75 11h26M16 45h25m19-22h43m-3 20h22" stroke="#c8fffa" stroke-opacity=".56" stroke-width="3" stroke-linecap="round"/></pattern>
+        <path id="cloudbank" d="M0 0q4-38 65-35q20-98 135-62q104-139 199 8q91-6 109 59q67-6 72 30Z" fill="url(#cloud)"/>
+        <path id="gull" d="M0 0q17-7 27 5q10-16 27-13q-17 3-25 21Q14 1 0 0" fill="#154d76"/>
+      </defs>
+      <use href="#cloudbank" transform="translate(-184 383)"/><use href="#cloudbank" transform="translate(1129 328) scale(.92)"/>
+      <use href="#cloudbank" transform="translate(184 488) scale(.38)"/><use href="#cloudbank" transform="translate(1200 475) scale(.46)"/>
+      <use href="#gull" transform="translate(171 209)"/><use href="#gull" transform="translate(243 187) scale(.75)"/><use href="#gull" transform="translate(1318 150) scale(.72)"/>
+      <path fill="#337e98" d="M0 632V506l61-65 95 9 65 133 89-45 63 14 115 80ZM1600 632V422l-84 12-70 109-81 23-72 66Z"/>
+      <path fill="#226884" d="M0 632V573l107-37 41 24 80 10 81 62ZM1600 632V516l-64 32-55 12-58 72Z"/>
+      <g class="boat" fill="#216389" stroke="#174e72" stroke-linejoin="round">
+        <path d="M1220 450v154" stroke-width="7"/>
+        <path d="M1220 453q38 1 60-11l-14 15 11 12-57 4Z" fill="#dd5340"/>
+        <path d="M1210 492q-60 53-84 92q42-11 84-4q-24-34 0-88Zm22 0q54 18 69 90l-70-9q25-44 1-81Z" fill="#fff8da" stroke-width="4"/>
+        <path d="M1103 589q104 30 222-4l-30 49h-137Z" stroke-width="6"/>
+        <path d="M1140 608q85 16 156-4" stroke="#e9ab47" stroke-width="5" fill="none"/>
+      </g>
+      <path d="M0 632h1600" stroke="#d9ffff" stroke-width="5"/>
+      <path class="water" d="M0 638h1760v162H0Z" fill="url(#surf)"/>
+      <path class="glint" d="M342 218l5 15 14 5-14 4-5 17-5-17-14-4 14-5Zm1052 142 4 12 12 4-12 4-4 14-4-14-12-4 12-4ZM182 668l7 19 21 6-21 5-7 21-6-21-21-5 21-6Z" fill="#fffac4"/>
+    </svg>
+    <main class="panel">
+      <div class="crest"><img src="index.icon.png" alt=""></div>
+      <h1>CANNON<span>CATS</span></h1>
+      <div class="controls">
+        <div id="status" role="status">Preparing the crew…</div>
+        <div class="meter"><i id="fill"></i></div>
+        <button id="go" hidden>Play</button>
+        <label id="options" hidden><input id="fullscreen" type="checkbox"><span>Full screen</span></label>
+      </div>
+    </main>
+  </div>
+  <noscript>Cannon Cats requires JavaScript and WebGL 2.</noscript>
+  <script src="index.js"></script>
+  <script>
+  (() => {
+    "use strict";
+    const page = document.getElementById("launch");
+    const canvas = document.getElementById("canvas");
+    const go = document.getElementById("go");
+    const status = document.getElementById("status");
+    const options = document.getElementById("options");
+    const full = document.getElementById("fullscreen");
+    const meter = document.querySelector(".meter");
+    const fill = document.getElementById("fill");
+    const ar = navigator.language.toLowerCase().startsWith("ar");
+    const t = (en, arabic) => ar ? arabic : en;
+    if (ar) {
+      document.documentElement.lang = "ar";
+      document.querySelector(".controls").dir = "rtl";
+      status.textContent = "جارٍ تجهيز الفريق…";
+      options.querySelector("span").textContent = "ملء الشاشة";
+      document.getElementById("rotate").textContent = "أدِر هاتفك لعرض ساحة اللعب بالكامل";
+    }
+    const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":36735424,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+    let closed = false;
+    function restart(text) {
+      closed = true;
+      document.body.classList.remove("playing");
+      page.hidden = false;
+      page.style.display = "flex";
+      page.classList.remove("away");
+      status.hidden = false;
+      status.textContent = text;
+      meter.hidden = options.hidden = true;
+      go.textContent = t("Reload", "إعادة التحميل");
+      go.hidden = false;
+      go.onclick = () => location.reload();
+    }
+    function failure(err) {
+      console.error(err);
+      restart(t("Could not load Cannon Cats. Check your connection and try again.",
+        "تعذّر تحميل اللعبة. تحقّق من الاتصال ثم أعد المحاولة."));
+    }
+    async function prepare() {
+      if (!window.Engine) throw new Error("Game loader unavailable");
+      const missing = Engine.getMissingFeatures({threads:false});
+      if (missing.length) {
+        restart(t("This browser needs ", "يحتاج المتصفح إلى ") + missing.join(", "));
+        return;
+      }
+      let progress = 0;
+      const engine = new Engine({...config, canvas,
+        onExit: () => restart(t("Thanks for playing!", "شكرًا للعب!")),
+        onProgress(current, total) {
+          if (closed || !(total > 0)) return;
+          progress = Math.min(100, Math.max(progress, Math.round(current / total * 100)));
+          status.textContent = progress < 100
+            ? t("Loading  ", "جارٍ التحميل  ") + progress + "%"
+            : t("Preparing the crew…", "جارٍ تجهيز الفريق…");
+          fill.style.transform = "scaleX(" + progress / 100 + ")";
+        }
+      });
+      const pack = config.mainPack || (config.executable + ".pck");
+      await Promise.all([engine.init(config.executable), engine.preloadFile(pack, pack)]);
+      if (closed) return;
+      status.hidden = meter.hidden = true;
+      go.textContent = t("Play", "العب الآن");
+      options.hidden = !(document.fullscreenEnabled && canvas.requestFullscreen);
+      full.checked = matchMedia("(pointer:coarse)").matches;
+      go.hidden = false;
+      go.focus({preventScroll:true});
+      go.onclick = () => {
+        go.onclick = null;
+        go.hidden = options.hidden = true;
+        status.hidden = false;
+        status.textContent = t("Setting sail…", "جارٍ الإبحار…");
+        if (full.checked && document.fullscreenEnabled && canvas.requestFullscreen) {
+          canvas.requestFullscreen().then(() => {
+            if (screen.orientation && screen.orientation.lock) return screen.orientation.lock("landscape");
+          }).catch(() => {});
+        }
+        canvas.focus({preventScroll:true});
+        engine.start({args:["--main-pack", pack, ...(config.args || [])]}).then(() => {
+          if (closed) return;
+          document.body.classList.add("playing");
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (closed) return;
+            page.classList.add("away");
+            setTimeout(() => {if (!closed) page.style.display = "none";}, 280);
+          }));
+        }).catch(failure);
+      };
+    }
+    prepare().catch(failure);
+  })();
+  </script>
+</body>
+</html>
+

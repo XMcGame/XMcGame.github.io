@@ -62,13 +62,19 @@
   body.append(specs,metrics(e));
   card.append(art,body);return card;
  }
+ // Keep standalone games searchable without creating database records or counters.
+ const localGames=Array.from(document.querySelectorAll("#game-results [data-static-game]"),el=>({
+  el,slug:el.dataset.staticGame,text:norm([el.dataset.staticGame,el.textContent].join(" "))
+ }));
  function render(){
   if(adminPage||inlineRelease)return;
   for(const k of ["game"]){
    const q=norm($(k+"-search").value), selection=k==="patch"?$("platform").value:"";
    const items=entries.filter(e=>(!releaseSlug||e.slug===releaseSlug)&&e.kind===k&&(!selection||e.platform===selection)&&norm([e.title,e.game_title,e.description].join(" ")).includes(q));
-   $(k+"-results").replaceChildren(...items.map(card));
-   say($(k+"-status"),items.length?"":q||selection?"لا توجد نتائج مطابقة.":db?"لا توجد إصدارات منشورة في هذا القسم بعد.":k==="patch"?"لم تُنشر تعريبات بعد. ستظهر هنا عند تجهيز خدمة التنزيل.":"لا توجد ألعاب منشورة بعد.");
+   const local=localGames.filter(g=>(!releaseSlug||releaseSlug===g.slug)&&g.text.includes(q));
+   const cards=items.filter(e=>!localGames.some(g=>g.slug===e.slug)).map(card);
+   $(k+"-results").replaceChildren(...cards,...local.map(g=>g.el));
+   say($(k+"-status"),cards.length||local.length?"":q||selection?"لا توجد نتائج مطابقة.":db?"لا توجد إصدارات منشورة في هذا القسم بعد.":k==="patch"?"لم تُنشر تعريبات بعد. ستظهر هنا عند تجهيز خدمة التنزيل.":"لا توجد ألعاب منشورة بعد.");
   }
  }
  async function catalog(){
@@ -88,7 +94,7 @@
     $("games").hidden=e.kind!=="game";
     if(!current||current.id!==e.id){openEntry(e);if(played?.entry.slug===e.slug){played.entry=e;$("entry-actions").hidden=true;}else if(e.kind==="game"&&!e.requires_ad)launchGame(e);}
    }
-  }catch{if(request===catalogSeq){render();if(inlineRelease){detail.hidden=false;say(status,"تعذّر تحميل الإصدار. حاول مرة أخرى لاحقًا.");}else say($("game-status"),"تعذّر تحميل الألعاب. حاول مرة أخرى لاحقًا.");}}
+  }catch{if(request===catalogSeq){render();if(inlineRelease){detail.hidden=false;say(status,"تعذّر تحميل الإصدار. حاول مرة أخرى لاحقًا.");}else say($("game-status"),localGames.length?"تعذّر تحميل بقية الألعاب. حاول مرة أخرى لاحقًا.":"تعذّر تحميل الألعاب. حاول مرة أخرى لاحقًا.");}}
  }
  async function refreshMetrics(id){
   if(!db)return;

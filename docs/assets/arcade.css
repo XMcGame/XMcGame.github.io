@@ -73,3 +73,18 @@ body:has(.stage-expanded){overflow:hidden}
 #player:-webkit-full-screen iframe{height:100%!important;width:100%!important}
 #player:-webkit-full-screen .game-exit{display:flex}
 body:has(#player.game-only){overflow:hidden}
+
+/* Standalone browser release */
+.cannon-link{color:#ffe1a1;border-color:#946c39;background:#2c241c}
+.cannon-link span{font-size:.78em;color:#ffc15b}
+.cannon-link:hover{border-color:#ffc15b;background:#423021}
+.cannon-card .card-badge{top:auto;bottom:1rem;background:#20190eef;border-color:#ffc15b99;color:#ffe1a1}
+.cannon-card h3 bdi{display:inline-block;margin-inline:.3em;font-size:.83em;color:var(--quiet)}
+.cannon-card .release-specs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cannon-card .release-spec{padding-inline:.55rem}
+.cannon-card .card-primary:hover{background:#a5fbd8}
+.cannon-card .card-primary:focus-visible,.cannon-link:focus-visible{outline:3px solid #fff;outline-offset:4px}
+@media(max-width:480px){
+ .hero-copy .actions:has(.cannon-link) .button{flex:1 1 9rem;padding-inline:.55rem;min-height:48px}
+ .cannon-card .release-spec{padding-inline:.35rem}
+}
